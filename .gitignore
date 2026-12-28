@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js
+apps/web/.next/
+apps/web/out/
+
+# Electron / Desktop builds
+apps/desktop/dist/
+apps/desktop/dist-electron/
+apps/desktop/release/
+
+# Environment
+.env
+.env*.local
+
+# OS / Logs
+.DS_Store
+*.log
+npm-debug.log*
+pnpm-debug.log*

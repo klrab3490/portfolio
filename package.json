@@ -1,0 +1,16 @@
+{
+  "name": "portfolio-monorepo",
+  "version": "3.0.0",
+  "private": true,
+  "scripts": {
+    "dev:web": "pnpm --filter @portfolio/web dev",
+    "build:web": "pnpm --filter @portfolio/web build",
+    "dev:desktop": "pnpm --filter @portfolio/desktop dev",
+    "build:desktop": "pnpm --filter @portfolio/desktop build",
+    "lint": "pnpm -r lint"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}
