@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 40 23% 97%;
+  --foreground: 24 10% 10%;
+  --card: 0 0% 100%;
+  --card-foreground: 24 10% 10%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 24 10% 10%;
+  --primary: 24 10% 10%;
+  --primary-foreground: 40 23% 97%;
+  --secondary: 36 16% 92%;
+  --secondary-foreground: 24 10% 10%;
+  --muted: 36 14% 91%;
+  --muted-foreground: 24 6% 42%;
+  --accent: 18 82% 45%;
+  --accent-foreground: 0 0% 100%;
+  --border: 34 14% 86%;
+  --input: 34 14% 82%;
+  --ring: 18 82% 45%;
+  --radius: 0.75rem;
+}
+
+html,
+body {
+  overflow-x: clip;
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+*:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}

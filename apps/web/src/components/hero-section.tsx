@@ -1,0 +1,63 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { motion } from "motion/react";
+import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { PROFILE } from "@/data/profile";
+
+export function HeroSection() {
+  return (
+    <section className="mx-auto max-w-6xl px-4 pb-16 pt-12 sm:px-6 lg:px-8 lg:pb-24 lg:pt-20">
+      <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45 }}
+          className="lg:col-span-7"
+        >
+          <p className="text-sm font-medium text-accent">{PROFILE.role}</p>
+          <h1 className="mt-3 text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+            {PROFILE.headline}
+          </h1>
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            {PROFILE.summary}
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Link href="/projects">
+              <Button size="lg" variant="default">
+                View projects
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+            <Link href="/contact">
+              <Button size="lg" variant="outline">
+                Contact me
+              </Button>
+            </Link>
+          </div>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, scale: 0.98 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.45, delay: 0.08 }}
+          className="lg:col-span-5"
+        >
+          <div className="relative mx-auto aspect-[4/5] max-w-sm overflow-hidden rounded-2xl border border-border bg-secondary">
+            <Image
+              src="/rahul.png"
+              alt={PROFILE.name}
+              fill
+              priority
+              sizes="(max-width: 1024px) 384px, 420px"
+              className="object-cover"
+            />
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
