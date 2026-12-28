@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import {
   CheckCircle2,
+  Loader2,
   ExternalLink,
   FolderPlus,
   ImagePlus,
@@ -17,6 +18,7 @@ import {
   createDesktopSupabaseClient,
   getSavedSupabaseConfig,
   saveSupabaseConfig,
+  verifySupabaseConnection,
 } from "./lib/supabase";
 
 interface ProjectRow {
@@ -72,10 +74,23 @@ export default function App() {
   );
   const [showConfig, setShowConfig] = useState(!initialConfig.url || !initialConfig.key);
 
+  const [connecting, setConnecting] = useState(false);
+
   const [session, setSession] = useState<Session | null>(null);
+  // False until the saved session (if any) has been read, so the sign-in screen doesn't flash on launch.
+  const [authReady, setAuthReady] = useState(false);
+  const [adminStatus, setAdminStatus] = useState<"checking" | "admin" | "denied">("checking");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
+  const [signingIn, setSigningIn] = useState(false);
+  // null = not known yet. false = first-time setup: the studio asks the user to create the admin account.
+  const [adminExists, setAdminExists] = useState<boolean | null>(null);
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [creatingAdmin, setCreatingAdmin] = useState(false);
+  const [authNotice, setAuthNotice] = useState("");
+  // Kept separate from authError so a failed sign-in doesn't hide it.
+  const [setupError, setSetupError] = useState("");
 
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [loadingProjects, setLoadingProjects] = useState(false);
@@ -88,8 +103,10 @@ export default function App() {
 
   useEffect(() => {
     if (!client) return;
+    setAuthReady(false);
     client.auth.getSession().then(({ data }) => {
       setSession(data.session);
+      setAuthReady(true);
     });
     const { data: listener } = client.auth.onAuthStateChange((_event, next) => {
       setSession(next);
@@ -97,11 +114,69 @@ export default function App() {
     return () => listener.subscription.unsubscribe();
   }, [client]);
 
+  // Find out whether the admin account has been created yet (first-time setup).
   useEffect(() => {
-    if (client && session) {
+    if (!client) return;
+    let cancelled = false;
+    setAdminExists(null);
+    setSetupError("");
+    client.rpc("admin_exists").then(({ data, error }) => {
+      if (cancelled) return;
+      if (error) {
+        // Can't tell: fall back to the sign-in screen and say why.
+        setAdminExists(true);
+        setSetupError(
+          "The studio's setup functions are missing from your Supabase project, so it can't offer to create the admin account. Run the latest supabase/schema.sql in the Supabase SQL Editor, then reopen the studio."
+        );
+        return;
+      }
+      setAdminExists(data === true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [client]);
+
+  // Only the single admin may use the studio. If no admin exists yet, the signed-in account claims
+  // the role (first-time setup). Anyone else is signed out again.
+  const userId = session?.user.id;
+  useEffect(() => {
+    if (!client || !userId) return;
+    let cancelled = false;
+    setAdminStatus("checking");
+    client.rpc("claim_admin").then(async ({ data, error }) => {
+      if (cancelled) return;
+      if (error || data !== true) {
+        setAdminStatus("denied");
+        setAuthError(
+          error
+            ? `Couldn't verify admin access: ${error.message}. Make sure supabase/schema.sql has been run.`
+            : "This account isn't the studio admin. Only the user in public.admins can sign in."
+        );
+        await client.auth.signOut();
+        return;
+      }
+      setAdminExists((existed) => {
+        if (existed === false) {
+          setNotice(
+            "Admin account created. Now turn off \"Allow new users to sign up\" in Supabase (Authentication → Sign In / Providers)."
+          );
+        }
+        return true;
+      });
+      setAuthNotice("");
+      setAdminStatus("admin");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [client, userId]);
+
+  useEffect(() => {
+    if (client && session && adminStatus === "admin") {
       loadProjects();
     }
-  }, [client, session]);
+  }, [client, session, adminStatus]);
 
   async function loadProjects() {
     if (!client) return;
@@ -121,29 +196,87 @@ export default function App() {
     setProjects((data as ProjectRow[]) || []);
   }
 
-  function handleSaveConfig(e: React.FormEvent) {
+  async function handleSaveConfig(e: React.FormEvent) {
     e.preventDefault();
-    saveSupabaseConfig(supabaseUrl, supabaseKey);
+    setErrorMsg("");
     const nextClient = createDesktopSupabaseClient(supabaseUrl, supabaseKey);
+    if (!nextClient) {
+      setErrorMsg("Enter a valid http(s) Supabase URL and key.");
+      return;
+    }
+    setConnecting(true);
+    const result = await verifySupabaseConnection(supabaseUrl, supabaseKey);
+    setConnecting(false);
+    if (!result.ok) {
+      setErrorMsg(result.error);
+      return;
+    }
+    // Save only once the connection is verified, so a bad URL or key can't break the next launch.
+    saveSupabaseConfig(supabaseUrl, supabaseKey);
     setClient(nextClient);
+    setSession(null);
+    setAuthError("");
     setShowConfig(false);
-    setNotice("Supabase connection updated.");
+    setNotice("Supabase connection saved.");
   }
 
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
     if (!client) return;
     setAuthError("");
+    setSigningIn(true);
     const { error } = await client.auth.signInWithPassword({ email, password });
+    setSigningIn(false);
     if (error) {
       setAuthError(error.message);
+      return;
     }
+    setPassword("");
+  }
+
+  async function handleCreateAdmin(e: React.FormEvent) {
+    e.preventDefault();
+    if (!client) return;
+    setAuthError("");
+    setAuthNotice("");
+    if (password.length < 8) {
+      setAuthError("Use a password of at least 8 characters.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setAuthError("The passwords don't match.");
+      return;
+    }
+    setCreatingAdmin(true);
+    const { data, error } = await client.auth.signUp({ email, password });
+    setCreatingAdmin(false);
+    if (error) {
+      setAuthError(
+        /signups? not allowed|signup is disabled/i.test(error.message)
+          ? "Sign-ups are turned off in Supabase. Turn on \"Allow new users to sign up\" (Authentication → Sign In / Providers) to create the admin, then turn it off again."
+          : error.message
+      );
+      return;
+    }
+    setPassword("");
+    setConfirmPassword("");
+    if (!data.session) {
+      // Email confirmation is on: the account exists but must be confirmed before signing in.
+      setAdminExists(true);
+      setAuthNotice(
+        `Account created. Open the confirmation link sent to ${email}, then sign in here to finish setup.`
+      );
+    }
+    // With a session, the claim_admin effect makes this account the admin.
   }
 
   async function handleSignOut() {
     if (!client) return;
     await client.auth.signOut();
     setProjects([]);
+    setAuthError("");
+    setErrorMsg("");
+    startNewProject();
   }
 
   function startNewProject() {
@@ -257,15 +390,23 @@ export default function App() {
     const confirmed = window.confirm(`Delete "${p.title}"?`);
     if (!confirmed) return;
 
-    if (p.image_path) {
-      await client.storage.from("project-assets").remove([p.image_path]);
-    }
+    setErrorMsg("");
     const { error } = await client.from("projects").delete().eq("id", p.id);
     if (error) {
       setErrorMsg(error.message);
       return;
     }
-    setNotice(`Deleted "${p.title}".`);
+    // Remove the image only once the row is gone, so a failed delete never leaves a broken cover.
+    let storageWarning = "";
+    if (p.image_path) {
+      const { error: storageError } = await client.storage
+        .from("project-assets")
+        .remove([p.image_path]);
+      if (storageError) {
+        storageWarning = ` Its image could not be removed from storage: ${storageError.message}`;
+      }
+    }
+    setNotice(`Deleted "${p.title}".${storageWarning}`);
     if (form.id === p.id) startNewProject();
     await loadProjects();
   }
@@ -309,12 +450,17 @@ export default function App() {
               className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
             />
           </div>
+          {errorMsg && (
+            <p role="alert" className="text-sm text-red-600">
+              {errorMsg}
+            </p>
+          )}
           <div className="flex gap-2">
             <button
               type="submit"
               className="flex-1 rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-800"
             >
-              Save connection
+              {connecting ? "Checking connection…" : "Save connection"}
             </button>
             {client && (
               <button
@@ -331,7 +477,104 @@ export default function App() {
     );
   }
 
-  if (!session) {
+  if (!authReady || (session && adminStatus === "checking") || (!session && adminExists === null)) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-stone-100">
+        <div className="flex items-center gap-2 text-sm text-stone-500">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {session ? "Checking admin access…" : "Loading…"}
+        </div>
+      </div>
+    );
+  }
+
+  if (!session && adminExists === false) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-stone-100 p-6">
+        <form
+          onSubmit={handleCreateAdmin}
+          className="w-full max-w-md space-y-4 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm"
+        >
+          <div className="flex items-center justify-between">
+            <h1 className="text-xl font-bold text-stone-900">Create admin account</h1>
+            <button
+              type="button"
+              onClick={() => setShowConfig(true)}
+              className="rounded-lg p-2 text-stone-500 hover:bg-stone-100"
+              title="Supabase settings"
+            >
+              <Settings className="h-4 w-4" />
+            </button>
+          </div>
+          <p className="text-sm text-stone-600">
+            First-time setup: create the account you&apos;ll use to manage your portfolio. It becomes
+            the studio&apos;s only admin.
+          </p>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-stone-700">Email</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="username"
+              autoFocus
+              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-stone-700">Password</label>
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="new-password"
+              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-stone-700">Confirm password</label>
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              autoComplete="new-password"
+              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
+            />
+          </div>
+          {authError && (
+            <p role="alert" className="text-xs text-red-600">
+              {authError}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={creatingAdmin}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-800 disabled:opacity-60"
+          >
+            {creatingAdmin && <Loader2 className="h-4 w-4 animate-spin" />}
+            {creatingAdmin ? "Creating account…" : "Create admin account"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setAuthError("");
+              setAdminExists(true);
+            }}
+            className="w-full text-center text-xs text-stone-500 hover:underline"
+          >
+            Already created the account? Sign in
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  if (!session || adminStatus !== "admin") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-stone-100 p-6">
         <form
@@ -363,6 +606,8 @@ export default function App() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              autoComplete="username"
+              autoFocus
               className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
             />
           </div>
@@ -375,15 +620,32 @@ export default function App() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
               className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
             />
           </div>
-          {authError && <p className="text-xs text-red-600">{authError}</p>}
+          {setupError && (
+            <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              {setupError}
+            </p>
+          )}
+          {authNotice && (
+            <p role="status" className="text-xs text-emerald-700">
+              {authNotice}
+            </p>
+          )}
+          {authError && (
+            <p role="alert" className="text-xs text-red-600">
+              {authError}
+            </p>
+          )}
           <button
             type="submit"
-            className="w-full rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-800"
+            disabled={signingIn}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-800 disabled:opacity-60"
           >
-            Sign in
+            {signingIn && <Loader2 className="h-4 w-4 animate-spin" />}
+            {signingIn ? "Signing in…" : "Sign in"}
           </button>
         </form>
       </div>

@@ -1,4 +1,4 @@
-const { app, BrowserWindow } = require("electron");
+const { app, BrowserWindow, shell } = require("electron");
 const path = require("path");
 
 function createWindow() {
@@ -14,8 +14,37 @@ function createWindow() {
     },
   });
 
-  if (process.env.NODE_ENV === "development" || !app.isPackaged) {
-    win.loadURL("http://localhost:5173");
+  const isDev = process.env.NODE_ENV === "development" || !app.isPackaged;
+  const devUrl = "http://localhost:5173";
+
+  function isExternalHttpUrl(url) {
+    try {
+      const { protocol } = new URL(url);
+      return protocol === "https:" || protocol === "http:";
+    } catch {
+      return false;
+    }
+  }
+
+  function isAppUrl(url) {
+    return isDev ? url.startsWith(devUrl) : url.startsWith("file://");
+  }
+
+  // Open links (e.g. target=_blank) in the system browser, never in a new Electron window.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (isExternalHttpUrl(url)) shell.openExternal(url);
+    return { action: "deny" };
+  });
+
+  // Keep the app window on the app itself.
+  win.webContents.on("will-navigate", (event, url) => {
+    if (isAppUrl(url)) return;
+    event.preventDefault();
+    if (isExternalHttpUrl(url)) shell.openExternal(url);
+  });
+
+  if (isDev) {
+    win.loadURL(devUrl);
   } else {
     win.loadFile(path.join(__dirname, "../dist/index.html"));
   }

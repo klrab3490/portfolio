@@ -10,6 +10,18 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
+// Only Supabase-hosted images go through next/image optimization (see remotePatterns in next.config.ts).
+// Any other URL pasted in the studio is served as-is so it still renders.
+function isOptimizableImage(src: string): boolean {
+  if (src.startsWith("/")) return true;
+  try {
+    const { protocol, hostname } = new URL(src);
+    return protocol === "https:" && hostname.endsWith(".supabase.co");
+  } catch {
+    return false;
+  }
+}
+
 interface ProjectGridProps {
   projects: Project[];
   showSearch?: boolean;
@@ -106,6 +118,7 @@ export function ProjectGrid({ projects, showSearch = false }: ProjectGridProps) 
                     alt={project.title}
                     fill
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    unoptimized={!isOptimizableImage(project.image_url)}
                     className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                 ) : (

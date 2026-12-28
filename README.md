@@ -17,7 +17,10 @@ Monorepo for **Portfolio v3** (`main` branch), preserving **v2** (`v2` branch / 
    ```
 2. Copy `.env.example` to `apps/web/.env.local` and fill in your Supabase URL and Publishable/Anon key.
 3. In your Supabase project's SQL Editor, run `supabase/schema.sql` (and optionally `supabase/seed.sql`).
-4. In Supabase **Authentication → Users**, create your admin user so you can sign into the desktop app.
+4. Launch the desktop studio. On first launch it asks for your Supabase URL and Publishable/Anon key, then asks you to **create the admin account**. That account becomes the studio's only admin (`public.admins` holds one row), and only it can edit projects or upload assets.
+   - Creating the account needs **Authentication → Sign In / Providers → Allow new users to sign up** turned on. Turn it **off** right after, so no one else can create accounts. Do the setup soon after running the schema: until an admin exists, the first account to sign in becomes the admin.
+   - If **Confirm email** is on, click the link Supabase emails you, then sign in from the studio.
+   - To switch admin later, delete the row in `public.admins`; the next account to sign in claims it.
 5. Run the web portfolio or desktop studio:
    ```bash
    pnpm dev:web

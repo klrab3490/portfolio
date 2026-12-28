@@ -38,9 +38,11 @@ export async function fetchPublishedProjects(): Promise<{
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: false });
 
-  if (error || !data || data.length === 0) {
-    return { projects: FALLBACK_PROJECTS, source: "fallback" };
+  if (error) {
+    console.error("Failed to load projects from Supabase:", error.message);
+    return { projects: [], source: "supabase" };
   }
 
-  return { projects: data as Project[], source: "supabase" };
+  // An empty result is real: the admin may have unpublished everything.
+  return { projects: (data ?? []) as Project[], source: "supabase" };
 }
