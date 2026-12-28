@@ -24,3 +24,7 @@ pnpm-debug.log*
 # Generated
 *.tsbuildinfo
 supabase/.temp/
+apps/desktop/release/
+
+# Local-only seed data (project content, admin account). Never commit.
+supabase/seed.sql

@@ -1,5 +1,13 @@
 const { app, BrowserWindow, shell } = require("electron");
 const path = require("path");
+const { registerGitHubIpc } = require("./github.cjs");
+
+const isDev = process.env.NODE_ENV === "development" || !app.isPackaged;
+const devUrl = "http://localhost:5173";
+
+function isAppUrl(url) {
+  return isDev ? url.startsWith(devUrl) : url.startsWith("file://");
+}
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -11,11 +19,10 @@ function createWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      preload: path.join(__dirname, "preload.cjs"),
     },
   });
-
-  const isDev = process.env.NODE_ENV === "development" || !app.isPackaged;
-  const devUrl = "http://localhost:5173";
 
   function isExternalHttpUrl(url) {
     try {
@@ -24,10 +31,6 @@ function createWindow() {
     } catch {
       return false;
     }
-  }
-
-  function isAppUrl(url) {
-    return isDev ? url.startsWith(devUrl) : url.startsWith("file://");
   }
 
   // Open links (e.g. target=_blank) in the system browser, never in a new Electron window.
@@ -51,6 +54,8 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  // Only the app's own page may use the GitHub bridge.
+  registerGitHubIpc((event) => isAppUrl(event.senderFrame?.url || ""));
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

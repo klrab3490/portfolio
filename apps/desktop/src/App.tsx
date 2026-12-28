@@ -5,6 +5,7 @@ import {
   Loader2,
   ExternalLink,
   FolderPlus,
+  Github,
   ImagePlus,
   LogOut,
   Pencil,
@@ -20,24 +21,9 @@ import {
   saveSupabaseConfig,
   verifySupabaseConnection,
 } from "./lib/supabase";
+import { slugify, type ProjectRow } from "./lib/projects";
+import GitHubImport from "./components/GitHubImport";
 
-interface ProjectRow {
-  id: string;
-  slug: string;
-  title: string;
-  tagline: string;
-  description: string;
-  category: string;
-  tech_stack: string[];
-  image_url: string | null;
-  image_path: string | null;
-  github_url: string | null;
-  live_url: string | null;
-  featured: boolean;
-  sort_order: number;
-  is_published: boolean;
-  year: string;
-}
 
 const EMPTY_FORM = {
   id: "",
@@ -57,13 +43,6 @@ const EMPTY_FORM = {
   year: String(new Date().getFullYear()),
 };
 
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
 
 export default function App() {
   const initialConfig = useMemo(() => getSavedSupabaseConfig(), []);
@@ -100,6 +79,7 @@ export default function App() {
   const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [showGitHub, setShowGitHub] = useState(false);
 
   useEffect(() => {
     if (!client) return;
@@ -672,6 +652,14 @@ export default function App() {
           </button>
           <button
             type="button"
+            onClick={() => setShowGitHub(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100"
+          >
+            <Github className="h-3.5 w-3.5" />
+            Import from GitHub
+          </button>
+          <button
+            type="button"
             onClick={() => setShowConfig(true)}
             className="rounded-lg border border-stone-200 p-2 text-stone-600 hover:bg-stone-100"
             title="Supabase settings"
@@ -1044,6 +1032,18 @@ export default function App() {
           </form>
         </main>
       </div>
+      {showGitHub && client && (
+        <GitHubImport
+          client={client}
+          projects={projects}
+          onClose={() => setShowGitHub(false)}
+          onImported={async (project, message) => {
+            await loadProjects();
+            editProject(project);
+            setNotice(message);
+          }}
+        />
+      )}
     </div>
   );
 }

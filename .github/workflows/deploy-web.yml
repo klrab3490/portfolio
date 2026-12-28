@@ -1,0 +1,76 @@
+name: Deploy website
+
+# Builds and deploys apps/web to Vercel production.
+# The Supabase URL/key (NEXT_PUBLIC_SUPABASE_*) and EmailJS vars live in the Vercel project's
+# environment variables; `vercel pull` downloads them for the build, so GitHub never holds them.
+#
+# Required GitHub repository secrets:
+#   VERCEL_TOKEN       - Vercel account token (vercel.com/account/tokens)
+#   VERCEL_ORG_ID      - "orgId" from .vercel/project.json after `vercel link`
+#   VERCEL_PROJECT_ID  - "projectId" from .vercel/project.json after `vercel link`
+# The Vercel project's Root Directory must be set to apps/web.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/deploy-web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never run two production deploys at once, and don't cancel one midway.
+concurrency:
+  group: deploy-web-production
+  cancel-in-progress: false
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+  VERCEL_CLI: vercel@69.10.0
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Check Vercel secrets
+        run: |
+          missing=""
+          for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing GitHub secrets:$missing. See the comment at the top of deploy-web.yml."
+            exit 1
+          fi
+
+      - name: Pull Vercel project settings and production env vars
+        run: npx --yes "$VERCEL_CLI" pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Build
+        run: npx --yes "$VERCEL_CLI" build --prod --token="$VERCEL_TOKEN"
+
+      - name: Deploy to production
+        id: deploy
+        run: |
+          url=$(npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed to $url" >> "$GITHUB_STEP_SUMMARY"

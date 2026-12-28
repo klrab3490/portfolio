@@ -1,0 +1,104 @@
+name: Release desktop app
+
+# Builds Portfolio Studio installers for macOS (DMG, Apple Silicon + Intel), Windows (NSIS .exe)
+# and Linux (AppImage), and attaches them to a GitHub Release.
+#
+# Release: push a tag like `desktop-v3.1.0`. The version comes from the tag.
+# Test build: run this workflow by hand; installers are kept as workflow artifacts, no release.
+#
+# No Supabase credentials are used: the app asks for them on first launch.
+# Builds are unsigned (macOS: right-click → Open on first launch; Windows: SmartScreen warning).
+
+on:
+  push:
+    tags: ["desktop-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: mac
+            files: apps/desktop/release/*.dmg
+          - os: windows-latest
+            platform: win
+            files: apps/desktop/release/*.exe
+          - os: ubuntu-latest
+            platform: linux
+            files: apps/desktop/release/*.AppImage
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Work out version
+        id: version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/desktop-v* ]]; then
+            version="${GITHUB_REF_NAME#desktop-v}"
+          else
+            version="$(node -p "require('./apps/desktop/package.json').version")"
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$version' is not a valid version. Tag releases like desktop-v3.1.0."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build app
+        run: pnpm build:desktop
+
+      - name: Package installers
+        working-directory: apps/desktop
+        shell: bash
+        env:
+          # No signing certificates: build unsigned.
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: >-
+          pnpm exec electron-builder --${{ matrix.platform }} --publish never
+          -c.extraMetadata.version=${{ steps.version.outputs.version }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: portfolio-studio-${{ matrix.platform }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: installers
+          merge-multiple: true
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l installers
+          gh release create "$GITHUB_REF_NAME" installers/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Portfolio Studio ${GITHUB_REF_NAME#desktop-v}" \
+            --generate-notes

@@ -17,15 +17,14 @@ export interface Project {
   year: string;
 }
 
-export const FALLBACK_PROJECTS: Project[] = [];
-
 export async function fetchPublishedProjects(): Promise<{
   projects: Project[];
-  source: "supabase" | "fallback";
+  source: "supabase" | "unconfigured";
 }> {
   const supabase = getSupabaseClient();
+  // No Supabase env (e.g. CI builds): show no projects rather than bundled data.
   if (!supabase) {
-    return { projects: FALLBACK_PROJECTS, source: "fallback" };
+    return { projects: [], source: "unconfigured" };
   }
 
   const { data, error } = await supabase

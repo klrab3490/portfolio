@@ -7,7 +7,7 @@ Monorepo for **Portfolio v3** (`main` branch), preserving **v2** (`v2` branch / 
 - `apps/web` — Next.js 15, TypeScript, Tailwind CSS, ShadCN-style UI, Motion, Supabase
 - `apps/desktop` — Standalone Electron + React + Vite admin app ("Portfolio Studio") for managing projects and uploading assets to Supabase Storage
 - `supabase/schema.sql` — Postgres `projects` table, RLS policies, and `project-assets` storage bucket
-- `supabase/seed.sql` — Optional seed of the 7 v2 projects
+- `supabase/seed.sql` — Optional local-only seed (projects and the admin account); gitignored, never committed
 
 ## Getting Started
 
@@ -16,7 +16,7 @@ Monorepo for **Portfolio v3** (`main` branch), preserving **v2** (`v2` branch / 
    pnpm install
    ```
 2. Copy `.env.example` to `apps/web/.env.local` and fill in your Supabase URL and Publishable/Anon key.
-3. In your Supabase project's SQL Editor, run `supabase/schema.sql` (and optionally `supabase/seed.sql`).
+3. In your Supabase project's SQL Editor, run `supabase/schema.sql` (and optionally your local `supabase/seed.sql`).
 4. Launch the desktop studio. On first launch it asks for your Supabase URL and Publishable/Anon key, then asks you to **create the admin account**. That account becomes the studio's only admin (`public.admins` holds one row), and only it can edit projects or upload assets.
    - Creating the account needs **Authentication → Sign In / Providers → Allow new users to sign up** turned on. Turn it **off** right after, so no one else can create accounts. Do the setup soon after running the schema: until an admin exists, the first account to sign in becomes the admin.
    - If **Confirm email** is on, click the link Supabase emails you, then sign in from the studio.
@@ -26,3 +26,25 @@ Monorepo for **Portfolio v3** (`main` branch), preserving **v2** (`v2` branch / 
    pnpm dev:web
    pnpm dev:desktop
    ```
+
+## Importing projects from GitHub (desktop studio)
+
+**Import from GitHub** in Portfolio Studio lists the repos you own, collaborate on or reach through your organizations, plus any repo you paste by URL. A repo is added only if you appear in its commit history: commits linked to your GitHub account, your verified emails, or your GitHub name in the latest 100 commits. Imports are created as unpublished drafts with title, description, languages, links and year filled in. Private repos are added without a GitHub link, since visitors couldn't open it.
+
+One-time setup: on GitHub, create an OAuth App (Settings → Developer settings → OAuth Apps), tick **Enable Device Flow**, and paste its Client ID into the studio. No client secret is needed. Sign-in asks for `repo`, `read:user` and `user:email`. The token stays in the Electron main process, encrypted with the OS keychain; the page can only make read-only GitHub API requests through it. Disconnect in the studio forgets the token; revoke it fully under GitHub → Settings → Applications.
+
+## CI/CD (GitHub Actions)
+
+- **CI** (`.github/workflows/ci.yml`): every pull request and push to `main` type-checks and builds both apps.
+- **Deploy website** (`.github/workflows/deploy-web.yml`): every push to `main` that touches the website deploys `apps/web` to Vercel production. It can also be run by hand from the Actions tab.
+  1. Create a Vercel project with **Root Directory** set to `apps/web`, and add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (and the optional EmailJS vars) as its Production environment variables. The workflow pulls them from Vercel at build time; they are not stored in GitHub.
+  2. Run `npx vercel link` locally and copy `orgId` and `projectId` from `.vercel/project.json`.
+  3. Add GitHub repository secrets `VERCEL_TOKEN` (from vercel.com/account/tokens), `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.
+  4. Don't also connect the repo through Vercel's Git integration, or every push deploys twice.
+- **Release desktop app** (`.github/workflows/release-desktop.yml`): push a tag like `desktop-v3.1.0` to build Portfolio Studio for macOS (DMG, Apple Silicon and Intel), Windows (installer) and Linux (AppImage) and publish them as a GitHub Release. The version comes from the tag. Running it by hand builds the installers as workflow artifacts without a release. No credentials are baked in: the app asks for the Supabase connection on first launch. Builds are unsigned, so macOS needs right-click → Open the first time and Windows shows a SmartScreen warning.
+
+  ```bash
+  git tag desktop-v3.1.0 && git push origin desktop-v3.1.0
+  ```
+
+To build installers locally: `pnpm --filter @portfolio/desktop dist` (output in `apps/desktop/release/`).

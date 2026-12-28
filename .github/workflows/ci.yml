@@ -1,0 +1,43 @@
+name: CI
+
+# Quick check that both apps type-check and build. No secrets: the website builds
+# with its fallback projects when Supabase isn't configured.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # The desktop renderer builds without the Electron binary; skip the ~100 MB download.
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Type-check website
+        run: pnpm --filter @portfolio/web exec tsc --noEmit
+
+      - name: Build website
+        run: pnpm build:web
+
+      - name: Build desktop app (type-check + Vite)
+        run: pnpm build:desktop
