@@ -22,6 +22,28 @@ export function saveSupabaseConfig(url: string, key: string) {
   localStorage.setItem(STORAGE_KEY_KEY, key.trim());
 }
 
+/**
+ * localStorage for the Supabase session, minus GitHub's provider tokens: those go to the
+ * encrypted store in the main process (electron/github.cjs) instead of sitting in plain storage.
+ */
+const sessionStorageWithoutProviderTokens = {
+  getItem: (key: string) => localStorage.getItem(key),
+  removeItem: (key: string) => localStorage.removeItem(key),
+  setItem: (key: string, value: string) => {
+    try {
+      const parsed = JSON.parse(value);
+      if (parsed && typeof parsed === "object" && ("provider_token" in parsed || "provider_refresh_token" in parsed)) {
+        delete parsed.provider_token;
+        delete parsed.provider_refresh_token;
+        value = JSON.stringify(parsed);
+      }
+    } catch {
+      // not JSON: store as is
+    }
+    localStorage.setItem(key, value);
+  },
+};
+
 export function createDesktopSupabaseClient(
   url: string,
   key: string
@@ -33,7 +55,10 @@ export function createDesktopSupabaseClient(
   try {
     const { protocol } = new URL(trimmedUrl);
     if (protocol !== "https:" && protocol !== "http:") return null;
-    return createClient(trimmedUrl, trimmedKey);
+    // PKCE: required for "Sign in with GitHub" in the desktop app (see electron/auth.cjs).
+    return createClient(trimmedUrl, trimmedKey, {
+      auth: { flowType: "pkce", storage: sessionStorageWithoutProviderTokens },
+    });
   } catch {
     // Invalid saved config: return null so the app shows the connection screen instead of crashing.
     return null;

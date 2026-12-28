@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CheckCircle2, ExternalLink, GitFork, Github, Loader2, Lock, LogOut, Search, X } from "lucide-react";
+import {
+  CheckCircle2,
+  ExternalLink,
+  GitFork,
+  Github,
+  Loader2,
+  Lock,
+  LogOut,
+  Search,
+  X,
+} from "lucide-react";
 import type { ProjectRow } from "../lib/projects";
 import {
   bridgeErrorMessage,
@@ -18,9 +28,12 @@ import {
   type GitHubIdentity,
   type GitHubRepo,
 } from "../lib/github";
+import { signInWithGitHub } from "../lib/auth";
 
 interface Props {
   client: SupabaseClient;
+  /** The studio account has a linked GitHub identity: connect through it, no OAuth App setup. */
+  githubLinked: boolean;
   projects: ProjectRow[];
   onClose: () => void;
   onImported: (project: ProjectRow, message: string) => void;
@@ -31,14 +44,23 @@ type RepoState =
   | { kind: "rejected"; message: string }
   | { kind: "error"; message: string };
 
-export default function GitHubImport({ client, projects, onClose, onImported }: Props) {
+export default function GitHubImport({
+  client,
+  githubLinked,
+  projects,
+  onClose,
+  onImported,
+}: Props) {
   const bridge = getGitHubBridge();
 
   const [statusLoaded, setStatusLoaded] = useState(false);
   const [connected, setConnected] = useState(false);
   const [persisted, setPersisted] = useState(true);
   const [clientId, setClientId] = useState(getSavedClientId);
-  const [deviceCode, setDeviceCode] = useState<{ userCode: string; verificationUri: string } | null>(null);
+  const [deviceCode, setDeviceCode] = useState<{
+    userCode: string;
+    verificationUri: string;
+  } | null>(null);
   const [signInError, setSignInError] = useState("");
 
   const [me, setMe] = useState<GitHubIdentity | null>(null);
@@ -50,6 +72,7 @@ export default function GitHubImport({ client, projects, onClose, onImported }: 
   const [urlError, setUrlError] = useState("");
   const [repoStates, setRepoStates] = useState<Record<string, RepoState>>({});
   const signInActive = useRef(false);
+  const [connectingLinked, setConnectingLinked] = useState(false);
 
   useEffect(() => {
     if (!bridge) {
@@ -74,7 +97,10 @@ export default function GitHubImport({ client, projects, onClose, onImported }: 
     setLoadingRepos(true);
     setLoadError("");
     try {
-      const [identity, list] = await Promise.all([fetchIdentity(), fetchRepos()]);
+      const [identity, list] = await Promise.all([
+        fetchIdentity(),
+        fetchRepos(),
+      ]);
       setMe(identity);
       setRepos(list);
     } catch (err) {
@@ -107,6 +133,28 @@ export default function GitHubImport({ client, projects, onClose, onImported }: 
     }
   }
 
+  // Re-runs "Sign in with GitHub" for the linked account; lib/auth hands GitHub's token to the
+  // main process, so the import is connected afterwards.
+  async function handleConnectLinked() {
+    if (!bridge) return;
+    setSignInError("");
+    setConnectingLinked(true);
+    try {
+      await signInWithGitHub(client);
+      const status = await bridge.status();
+      if (!status.connected)
+        throw new Error(
+          "GitHub didn't return access to your repositories. Try again.",
+        );
+      setConnected(true);
+      setPersisted(status.persisted);
+    } catch (err) {
+      setSignInError(bridgeErrorMessage(err));
+    } finally {
+      setConnectingLinked(false);
+    }
+  }
+
   async function handleCancelSignIn() {
     await bridge?.cancelSignIn();
   }
@@ -129,20 +177,30 @@ export default function GitHubImport({ client, projects, onClose, onImported }: 
       if (!authorship.ok) {
         setRepoStates((prev) => ({
           ...prev,
-          [key]: { kind: "rejected", message: `${authorship.reason} Not added.` },
+          [key]: {
+            kind: "rejected",
+            message: `${authorship.reason} Not added.`,
+          },
         }));
         return;
       }
 
       const languages = await fetchLanguages(repo);
       const row = buildProjectFromRepo(repo, languages, projects);
-      const { data, error } = await client.from("projects").insert(row).select().single();
+      const { data, error } = await client
+        .from("projects")
+        .insert(row)
+        .select()
+        .single();
       if (error) {
         setRepoStates((prev) => ({
           ...prev,
           [key]: {
             kind: "error",
-            message: error.code === "23505" ? "A project with this slug already exists." : error.message,
+            message:
+              error.code === "23505"
+                ? "A project with this slug already exists."
+                : error.message,
           },
         }));
         return;
@@ -158,10 +216,13 @@ export default function GitHubImport({ client, projects, onClose, onImported }: 
         data as ProjectRow,
         `Added "${row.title}" as a draft: ${count} commit${authorship.commits === 1 ? "" : "s"} found by ${authorship.matchedBy}.${
           repo.private ? " Private repo, so no GitHub link was added." : ""
-        } Review it and publish when ready.`
+        } Review it and publish when ready.`,
       );
     } catch (err) {
-      setRepoStates((prev) => ({ ...prev, [key]: { kind: "error", message: bridgeErrorMessage(err) } }));
+      setRepoStates((prev) => ({
+        ...prev,
+        [key]: { kind: "error", message: bridgeErrorMessage(err) },
+      }));
     }
   }
 
@@ -175,7 +236,9 @@ export default function GitHubImport({ client, projects, onClose, onImported }: 
     }
     try {
       const repo = await fetchRepo(fullName);
-      setRepos((prev) => (prev.some((r) => r.id === repo.id) ? prev : [repo, ...prev]));
+      setRepos((prev) =>
+        prev.some((r) => r.id === repo.id) ? prev : [repo, ...prev],
+      );
       setQuery(repo.name);
       setRepoUrl("");
       if (!findExistingProject(repo, projects)) await addRepo(repo);
@@ -188,22 +251,36 @@ export default function GitHubImport({ client, projects, onClose, onImported }: 
     const q = query.trim().toLowerCase();
     if (!q) return repos;
     return repos.filter(
-      (r) => r.full_name.toLowerCase().includes(q) || (r.description || "").toLowerCase().includes(q)
+      (r) =>
+        r.full_name.toLowerCase().includes(q) ||
+        (r.description || "").toLowerCase().includes(q),
     );
   }, [repos, query]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 p-6" role="dialog" aria-modal="true" aria-labelledby="gh-import-title">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="gh-import-title"
+    >
       <div className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3">
-          <h2 id="gh-import-title" className="flex items-center gap-2 text-sm font-semibold text-stone-900">
+          <h2
+            id="gh-import-title"
+            className="flex items-center gap-2 text-sm font-semibold text-stone-900"
+          >
             <Github className="h-4 w-4" />
             Import projects from GitHub
           </h2>
           <div className="flex items-center gap-2">
             {me && (
               <>
-                <img src={me.avatarUrl} alt="" className="h-6 w-6 rounded-full" />
+                <img
+                  src={me.avatarUrl}
+                  alt=""
+                  className="h-6 w-6 rounded-full"
+                />
                 <span className="text-xs text-stone-600">@{me.login}</span>
                 <button
                   type="button"
@@ -215,7 +292,12 @@ export default function GitHubImport({ client, projects, onClose, onImported }: 
                 </button>
               </>
             )}
-            <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100" aria-label="Close">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100"
+              aria-label="Close"
+            >
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -226,16 +308,23 @@ export default function GitHubImport({ client, projects, onClose, onImported }: 
             <Loading text="Checking GitHub connection…" />
           ) : !bridge ? (
             <p className="text-sm text-stone-600">
-              GitHub import works in the Portfolio Studio desktop app, not in a regular browser tab.
+              GitHub import works in the Portfolio Studio desktop app, not in a
+              regular browser tab.
             </p>
           ) : !connected ? (
             deviceCode ? (
               <div className="space-y-4 text-center">
                 <p className="text-sm text-stone-600">
-                  Enter this code on GitHub to connect your account. A browser window has opened at{" "}
-                  <span className="font-medium">{deviceCode.verificationUri}</span>.
+                  Enter this code on GitHub to connect your account. A browser
+                  window has opened at{" "}
+                  <span className="font-medium">
+                    {deviceCode.verificationUri}
+                  </span>
+                  .
                 </p>
-                <p className="select-all font-mono text-3xl font-bold tracking-widest text-stone-900">{deviceCode.userCode}</p>
+                <p className="select-all font-mono text-3xl font-bold tracking-widest text-stone-900">
+                  {deviceCode.userCode}
+                </p>
                 <div className="flex items-center justify-center gap-2 text-xs text-stone-500">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   Waiting for you to approve on GitHub…
@@ -249,57 +338,126 @@ export default function GitHubImport({ client, projects, onClose, onImported }: 
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSignIn} className="space-y-4">
+              <div className="space-y-4">
                 <p className="text-sm text-stone-600">
-                  Connect your GitHub account to add repositories you&apos;ve worked on. A repo is only added
-                  if your account, name or verified email appears in its commit history.
+                  Connect your GitHub account to add repositories you&apos;ve
+                  worked on. A repo is only added if your account, name or
+                  verified email appears in its commit history.
                 </p>
-                <details className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs text-stone-600" open={!clientId}>
-                  <summary className="cursor-pointer font-medium text-stone-700">One-time setup: GitHub OAuth App</summary>
-                  <ol className="mt-2 list-decimal space-y-1 pl-4">
-                    <li>
-                      On GitHub, open Settings → Developer settings → OAuth Apps → <b>New OAuth App</b>.
-                    </li>
-                    <li>Any name and homepage URL work; the callback URL isn&apos;t used (enter your site URL).</li>
-                    <li>
-                      After creating it, tick <b>Enable Device Flow</b> and save.
-                    </li>
-                    <li>Copy its <b>Client ID</b> below. No client secret is needed.</li>
-                  </ol>
-                </details>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-stone-700">GitHub OAuth App Client ID</label>
-                  <input
-                    required
-                    value={clientId}
-                    onChange={(e) => setClientId(e.target.value)}
-                    placeholder="Ov23li..."
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2 font-mono text-sm"
-                  />
-                </div>
-                {signInError && (
+                {githubLinked ? (
+                  connectingLinked ? (
+                    <div className="flex items-center justify-between rounded-lg border border-stone-200 px-3 py-2 text-xs text-stone-600">
+                      <span className="inline-flex items-center gap-2">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Approve access in your browser…
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => window.studio?.auth.cancelOAuth()}
+                        className="font-medium text-stone-700 hover:underline"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        onClick={handleConnectLinked}
+                        className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-800"
+                      >
+                        <Github className="h-4 w-4" />
+                        Connect with your linked GitHub account
+                      </button>
+                      <p className="text-xs text-stone-500">
+                        Uses the GitHub account linked to your studio sign-in.
+                        GitHub asks once more to allow access to your
+                        repositories (including private ones); the token is
+                        stored encrypted on this computer.
+                      </p>
+                    </div>
+                  )
+                ) : (
+                  <p className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs text-stone-600">
+                    Tip: click <b>Link GitHub</b> in the studio header to
+                    connect through your sign-in instead, with no setup below.
+                  </p>
+                )}
+                {githubLinked && signInError && (
                   <p role="alert" className="text-xs text-red-600">
                     {signInError}
                   </p>
                 )}
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-800"
-                >
-                  <Github className="h-4 w-4" />
-                  Sign in with GitHub
-                </button>
-                <p className="text-xs text-stone-500">
-                  Asks for access to your repositories (including private ones) and your verified emails. The
-                  token is stored encrypted on this computer.
-                </p>
-              </form>
+                <details className="group" open={!githubLinked}>
+                  <summary className="cursor-pointer text-xs font-medium text-stone-500 hover:text-stone-700">
+                    {githubLinked ? "Or use a separate GitHub OAuth App" : "Connect with a GitHub OAuth App"}
+                  </summary>
+                  <form onSubmit={handleSignIn} className="mt-3 space-y-4">
+                    <details
+                      className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs text-stone-600"
+                      open={!clientId}
+                    >
+                      <summary className="cursor-pointer font-medium text-stone-700">
+                        One-time setup: GitHub OAuth App
+                      </summary>
+                      <ol className="mt-2 list-decimal space-y-1 pl-4">
+                        <li>
+                          On GitHub, open Settings → Developer settings → OAuth
+                          Apps → <b>New OAuth App</b>.
+                        </li>
+                        <li>
+                          Any name and homepage URL work; the callback URL
+                          isn&apos;t used (enter your site URL).
+                        </li>
+                        <li>
+                          After creating it, tick <b>Enable Device Flow</b> and
+                          save.
+                        </li>
+                        <li>
+                          Copy its <b>Client ID</b> below. No client secret is
+                          needed.
+                        </li>
+                      </ol>
+                    </details>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-stone-700">
+                        GitHub OAuth App Client ID
+                      </label>
+                      <input
+                        required
+                        value={clientId}
+                        onChange={(e) => setClientId(e.target.value)}
+                        placeholder="Ov23li..."
+                        className="w-full rounded-lg border border-stone-300 px-3 py-2 font-mono text-sm"
+                      />
+                    </div>
+                    {!githubLinked && signInError && (
+                      <p role="alert" className="text-xs text-red-600">
+                        {signInError}
+                      </p>
+                    )}
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-800"
+                    >
+                      <Github className="h-4 w-4" />
+                      Sign in with GitHub
+                    </button>
+                    <p className="text-xs text-stone-500">
+                      Asks for access to your repositories (including private
+                      ones) and your verified emails. The token is stored
+                      encrypted on this computer.
+                    </p>
+                  </form>
+                </details>
+              </div>
             )
           ) : (
             <div className="space-y-4">
               {!persisted && (
                 <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                  This system has no secure keychain, so you&apos;ll need to connect GitHub again next time you open the app.
+                  This system has no secure keychain, so you&apos;ll need to
+                  connect GitHub again next time you open the app.
                 </p>
               )}
               <form onSubmit={handleAddByUrl} className="flex gap-2">
@@ -340,7 +498,11 @@ export default function GitHubImport({ client, projects, onClose, onImported }: 
                   <p role="alert" className="text-xs text-red-600">
                     {loadError}
                   </p>
-                  <button type="button" onClick={loadAccount} className="text-xs font-medium text-orange-600 hover:underline">
+                  <button
+                    type="button"
+                    onClick={loadAccount}
+                    className="text-xs font-medium text-orange-600 hover:underline"
+                  >
                     Try again
                   </button>
                 </div>
@@ -352,10 +514,15 @@ export default function GitHubImport({ client, projects, onClose, onImported }: 
                     const existing = findExistingProject(repo, projects);
                     const state = repoStates[repo.full_name];
                     return (
-                      <li key={repo.id} className="flex items-start justify-between gap-3 p-3">
+                      <li
+                        key={repo.id}
+                        className="flex items-start justify-between gap-3 p-3"
+                      >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="truncate text-sm font-medium text-stone-900">{repo.full_name}</span>
+                            <span className="truncate text-sm font-medium text-stone-900">
+                              {repo.full_name}
+                            </span>
                             {repo.private && (
                               <span className="inline-flex items-center gap-0.5 rounded bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-600">
                                 <Lock className="h-2.5 w-2.5" /> Private
@@ -367,7 +534,9 @@ export default function GitHubImport({ client, projects, onClose, onImported }: 
                               </span>
                             )}
                             {repo.archived && (
-                              <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-600">Archived</span>
+                              <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-600">
+                                Archived
+                              </span>
                             )}
                             <a
                               href={repo.html_url}
@@ -379,9 +548,21 @@ export default function GitHubImport({ client, projects, onClose, onImported }: 
                               <ExternalLink className="h-3 w-3" />
                             </a>
                           </div>
-                          {repo.description && <p className="mt-0.5 line-clamp-2 text-xs text-stone-500">{repo.description}</p>}
-                          {state?.kind === "rejected" && <p className="mt-1 text-xs text-amber-700">{state.message}</p>}
-                          {state?.kind === "error" && <p className="mt-1 text-xs text-red-600">{state.message}</p>}
+                          {repo.description && (
+                            <p className="mt-0.5 line-clamp-2 text-xs text-stone-500">
+                              {repo.description}
+                            </p>
+                          )}
+                          {state?.kind === "rejected" && (
+                            <p className="mt-1 text-xs text-amber-700">
+                              {state.message}
+                            </p>
+                          )}
+                          {state?.kind === "error" && (
+                            <p className="mt-1 text-xs text-red-600">
+                              {state.message}
+                            </p>
+                          )}
                         </div>
                         <div className="shrink-0">
                           {existing ? (

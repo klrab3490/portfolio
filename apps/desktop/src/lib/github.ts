@@ -19,12 +19,13 @@ interface GitHubBridge {
   finishSignIn(): Promise<GitHubStatus>;
   cancelSignIn(): Promise<void>;
   disconnect(): Promise<GitHubStatus>;
+  setToken(token: string): Promise<GitHubStatus>;
   get<T = unknown>(apiPath: string): Promise<GitHubResponse<T>>;
 }
 
 declare global {
   interface Window {
-    studio?: { github: GitHubBridge };
+    studio?: { github: GitHubBridge; auth: import("./auth").AuthBridge };
   }
 }
 

@@ -169,6 +169,16 @@ function registerGitHubIpc(isTrustedSender) {
     pending = null;
   });
 
+  // Token from "Sign in with GitHub" / "Link GitHub" (Supabase OAuth), so the import needs no
+  // separate OAuth App. Stored exactly like a device-flow token.
+  handle("github:set-token", (value) => {
+    if (typeof value !== "string" || !/^[A-Za-z0-9_]{20,255}$/.test(value)) {
+      throw new Error("Invalid GitHub token.");
+    }
+    saveToken(value);
+    return { connected: true, persisted };
+  });
+
   handle("github:disconnect", () => {
     clearToken();
     return { connected: false, persisted: false };

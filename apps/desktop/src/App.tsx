@@ -23,6 +23,8 @@ import {
 } from "./lib/supabase";
 import { slugify, type ProjectRow } from "./lib/projects";
 import GitHubImport from "./components/GitHubImport";
+import { getAuthBridge, linkGitHub, signInWithGitHub } from "./lib/auth";
+import logoUrl from "./assets/logo.svg";
 
 
 const EMPTY_FORM = {
@@ -80,6 +82,11 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [showGitHub, setShowGitHub] = useState(false);
+  // "Remember on this computer": email + password kept encrypted in the OS keychain (electron/auth.cjs).
+  const [rememberLogin, setRememberLogin] = useState(false);
+  const [keychainAvailable, setKeychainAvailable] = useState(false);
+  const [githubSigningIn, setGithubSigningIn] = useState(false);
+  const [linkingGitHub, setLinkingGitHub] = useState(false);
 
   useEffect(() => {
     if (!client) return;
@@ -93,6 +100,27 @@ export default function App() {
     });
     return () => listener.subscription.unsubscribe();
   }, [client]);
+
+  // Prefill the sign-in form from the keychain.
+  useEffect(() => {
+    const bridge = getAuthBridge();
+    if (!bridge || session) return;
+    let cancelled = false;
+    bridge.keychainAvailable().then((available) => {
+      if (cancelled) return;
+      setKeychainAvailable(available);
+      if (!available) return;
+      bridge.getSavedLogin().then((saved) => {
+        if (cancelled || !saved) return;
+        setEmail(saved.email);
+        setPassword(saved.password);
+        setRememberLogin(true);
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [session]);
 
   // Find out whether the admin account has been created yet (first-time setup).
   useEffect(() => {
@@ -120,6 +148,7 @@ export default function App() {
   // Only the single admin may use the studio. If no admin exists yet, the signed-in account claims
   // the role (first-time setup). Anyone else is signed out again.
   const userId = session?.user.id;
+  const signInProvider = session?.user.app_metadata?.provider;
   useEffect(() => {
     if (!client || !userId) return;
     let cancelled = false;
@@ -131,7 +160,9 @@ export default function App() {
         setAuthError(
           error
             ? `Couldn't verify admin access: ${error.message}. Make sure supabase/schema.sql has been run.`
-            : "This account isn't the studio admin. Only the user in public.admins can sign in."
+            : signInProvider === "github"
+              ? "This GitHub account isn't linked to the studio admin. Sign in with email and password, then use \"Link GitHub\"."
+              : "This account isn't the studio admin. Only the user in public.admins can sign in."
         );
         await client.auth.signOut();
         return;
@@ -211,6 +242,15 @@ export default function App() {
       setAuthError(error.message);
       return;
     }
+    const bridge = getAuthBridge();
+    if (bridge && keychainAvailable) {
+      try {
+        if (rememberLogin) await bridge.setSavedLogin({ email, password });
+        else await bridge.clearSavedLogin();
+      } catch {
+        // Not fatal: the user is signed in either way.
+      }
+    }
     setPassword("");
   }
 
@@ -248,6 +288,34 @@ export default function App() {
       );
     }
     // With a session, the claim_admin effect makes this account the admin.
+  }
+
+  async function handleGitHubSignIn() {
+    if (!client) return;
+    setAuthError("");
+    setAuthNotice("");
+    setGithubSigningIn(true);
+    try {
+      await signInWithGitHub(client);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setGithubSigningIn(false);
+    }
+  }
+
+  async function handleLinkGitHub() {
+    if (!client) return;
+    setErrorMsg("");
+    setLinkingGitHub(true);
+    try {
+      await linkGitHub(client);
+      setNotice("GitHub linked. You can now use \"Sign in with GitHub\".");
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLinkingGitHub(false);
+    }
   }
 
   async function handleSignOut() {
@@ -562,9 +630,12 @@ export default function App() {
           className="w-full max-w-md space-y-4 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm"
         >
           <div className="flex items-center justify-between">
-            <h1 className="text-xl font-bold text-stone-900">
-              Portfolio Studio
-            </h1>
+            <div className="flex items-center gap-2.5">
+              <img src={logoUrl} alt="Portfolio Studio" className="h-8 w-8" />
+              <h1 className="text-xl font-bold text-stone-900">
+                Portfolio Studio
+              </h1>
+            </div>
             <button
               type="button"
               onClick={() => setShowConfig(true)}
@@ -619,6 +690,16 @@ export default function App() {
               {authError}
             </p>
           )}
+          {keychainAvailable && (
+            <label className="flex items-center gap-2 text-xs text-stone-600">
+              <input
+                type="checkbox"
+                checked={rememberLogin}
+                onChange={(e) => setRememberLogin(e.target.checked)}
+              />
+              Remember on this computer (saved encrypted in the system keychain)
+            </label>
+          )}
           <button
             type="submit"
             disabled={signingIn}
@@ -627,6 +708,39 @@ export default function App() {
             {signingIn && <Loader2 className="h-4 w-4 animate-spin" />}
             {signingIn ? "Signing in…" : "Sign in"}
           </button>
+          {getAuthBridge() && (
+            <>
+              <div className="flex items-center gap-3 text-[11px] uppercase tracking-wider text-stone-400">
+                <span className="h-px flex-1 bg-stone-200" />
+                or
+                <span className="h-px flex-1 bg-stone-200" />
+              </div>
+              {githubSigningIn ? (
+                <div className="flex items-center justify-between rounded-lg border border-stone-200 px-3 py-2 text-xs text-stone-600">
+                  <span className="inline-flex items-center gap-2">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Finish signing in with GitHub in your browser…
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => getAuthBridge()?.cancelOAuth()}
+                    className="font-medium text-stone-700 hover:underline"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleGitHubSignIn}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-800 hover:bg-stone-50"
+                >
+                  <Github className="h-4 w-4" />
+                  Sign in with GitHub
+                </button>
+              )}
+            </>
+          )}
         </form>
       </div>
     );
@@ -635,11 +749,14 @@ export default function App() {
   return (
     <div className="flex h-screen flex-col bg-stone-50">
       <header className="flex items-center justify-between border-b border-stone-200 bg-white px-6 py-3">
-        <div>
-          <h1 className="text-base font-bold text-stone-900">
-            Portfolio Studio
-          </h1>
-          <p className="text-xs text-stone-500">{session.user.email}</p>
+        <div className="flex items-center gap-3">
+          <img src={logoUrl} alt="Portfolio Studio" className="h-8 w-8" />
+          <div>
+            <h1 className="text-base font-bold text-stone-900">
+              Portfolio Studio
+            </h1>
+            <p className="text-xs text-stone-500">{session.user.email}</p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -666,6 +783,19 @@ export default function App() {
           >
             <Settings className="h-4 w-4" />
           </button>
+          {getAuthBridge() &&
+            !session.user.identities?.some((identity) => identity.provider === "github") && (
+              <button
+                type="button"
+                onClick={handleLinkGitHub}
+                disabled={linkingGitHub}
+                title="Link your GitHub account so you can use Sign in with GitHub"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100 disabled:opacity-60"
+              >
+                {linkingGitHub ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Github className="h-3.5 w-3.5" />}
+                {linkingGitHub ? "Linking…" : "Link GitHub"}
+              </button>
+            )}
           <button
             type="button"
             onClick={handleSignOut}
@@ -1035,6 +1165,7 @@ export default function App() {
       {showGitHub && client && (
         <GitHubImport
           client={client}
+          githubLinked={Boolean(session?.user.identities?.some((identity) => identity.provider === "github"))}
           projects={projects}
           onClose={() => setShowGitHub(false)}
           onImported={async (project, message) => {

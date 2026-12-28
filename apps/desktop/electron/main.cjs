@@ -1,9 +1,14 @@
 const { app, BrowserWindow, shell } = require("electron");
 const path = require("path");
 const { registerGitHubIpc } = require("./github.cjs");
+const { registerAuthIpc } = require("./auth.cjs");
 
 const isDev = process.env.NODE_ENV === "development" || !app.isPackaged;
 const devUrl = "http://localhost:5173";
+const iconPath = path.join(
+  __dirname,
+  isDev ? "../public/icon.png" : "../dist/icon.png"
+);
 
 function isAppUrl(url) {
   return isDev ? url.startsWith(devUrl) : url.startsWith("file://");
@@ -16,6 +21,7 @@ function createWindow() {
     minWidth: 960,
     minHeight: 640,
     title: "Portfolio Studio — Rahul A B",
+    icon: iconPath,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -54,8 +60,13 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  if (process.platform === "darwin" && isDev && app.dock) {
+    app.dock.setIcon(iconPath);
+  }
   // Only the app's own page may use the GitHub bridge.
-  registerGitHubIpc((event) => isAppUrl(event.senderFrame?.url || ""));
+  const isTrustedSender = (event) => isAppUrl(event.senderFrame?.url || "");
+  registerGitHubIpc(isTrustedSender);
+  registerAuthIpc(isTrustedSender);
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

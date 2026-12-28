@@ -27,11 +27,28 @@ Monorepo for **Portfolio v3** (`main` branch), preserving **v2** (`v2` branch / 
    pnpm dev:desktop
    ```
 
+## Signing in to the desktop studio
+
+Portfolio Studio offers two sign-ins; both reach the same single admin account:
+
+- **Email and password**, with **Remember on this computer**: the login is saved encrypted in the OS keychain (Electron `safeStorage`) and filled in next time.
+- **Sign in with GitHub** (Supabase OAuth with PKCE). The studio opens GitHub in your browser and catches the redirect on `http://127.0.0.1:47823/auth/callback`.
+
+One-time setup for GitHub sign-in:
+
+1. Create a GitHub OAuth App (GitHub → Settings → Developer settings → OAuth Apps). Set **Authorization callback URL** to `https://<project-ref>.supabase.co/auth/v1/callback` and generate a client secret. The same app can serve the GitHub import below: also tick **Enable Device Flow**.
+2. Supabase → **Authentication → Sign In / Providers → GitHub**: enable it and paste the client ID and secret.
+3. Supabase → **Authentication → URL Configuration → Redirect URLs**: add `http://127.0.0.1:47823/auth/callback`.
+4. Supabase → **Authentication → Sign In / Providers**: turn on **Allow manual linking**.
+5. In the studio, sign in with email and password and click **Link GitHub** in the header. From then on, **Sign in with GitHub** opens the admin account. (If your GitHub account's verified email equals the admin email, Supabase may link them automatically.)
+
+A GitHub account that isn't linked to the admin is refused. Keep **Allow new users to sign up** off, so unlinked GitHub sign-ins can't create accounts.
+
 ## Importing projects from GitHub (desktop studio)
 
 **Import from GitHub** in Portfolio Studio lists the repos you own, collaborate on or reach through your organizations, plus any repo you paste by URL. A repo is added only if you appear in its commit history: commits linked to your GitHub account, your verified emails, or your GitHub name in the latest 100 commits. Imports are created as unpublished drafts with title, description, languages, links and year filled in. Private repos are added without a GitHub link, since visitors couldn't open it.
 
-One-time setup: on GitHub, create an OAuth App (Settings → Developer settings → OAuth Apps), tick **Enable Device Flow**, and paste its Client ID into the studio. No client secret is needed. Sign-in asks for `repo`, `read:user` and `user:email`. The token stays in the Electron main process, encrypted with the OS keychain; the page can only make read-only GitHub API requests through it. Disconnect in the studio forgets the token; revoke it fully under GitHub → Settings → Applications.
+One-time setup: on GitHub, create an OAuth App (Settings → Developer settings → OAuth Apps; the one used for GitHub sign-in works), tick **Enable Device Flow**, and paste its Client ID into the studio. No client secret is needed. Sign-in asks for `repo`, `read:user` and `user:email`. The token stays in the Electron main process, encrypted with the OS keychain; the page can only make read-only GitHub API requests through it. Disconnect in the studio forgets the token; revoke it fully under GitHub → Settings → Applications.
 
 ## CI/CD (GitHub Actions)
 
