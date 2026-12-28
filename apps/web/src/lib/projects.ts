@@ -1,0 +1,46 @@
+import { getSupabaseClient } from "./supabase";
+
+export interface Project {
+  id: string;
+  slug: string;
+  title: string;
+  tagline: string;
+  description: string;
+  category: string;
+  tech_stack: string[];
+  image_url: string | null;
+  github_url: string | null;
+  live_url: string | null;
+  featured: boolean;
+  sort_order: number;
+  is_published: boolean;
+  year: string;
+}
+
+export const FALLBACK_PROJECTS: Project[] = [];
+
+export async function fetchPublishedProjects(): Promise<{
+  projects: Project[];
+  source: "supabase" | "fallback";
+}> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    return { projects: FALLBACK_PROJECTS, source: "fallback" };
+  }
+
+  const { data, error } = await supabase
+    .from("projects")
+    .select(
+      "id, slug, title, tagline, description, category, tech_stack, image_url, github_url, live_url, featured, sort_order, is_published, year"
+    )
+    .eq("is_published", true)
+    .order("featured", { ascending: false })
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false });
+
+  if (error || !data || data.length === 0) {
+    return { projects: FALLBACK_PROJECTS, source: "fallback" };
+  }
+
+  return { projects: data as Project[], source: "supabase" };
+}
