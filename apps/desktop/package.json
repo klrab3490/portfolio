@@ -1,6 +1,6 @@
 {
   "name": "@portfolio/desktop",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "private": true,
   "description": "Portfolio Studio: desktop admin app for managing portfolio projects in Supabase",
   "author": "Rahul A B",
@@ -85,6 +85,7 @@
       "allowToChangeInstallationDirectory": true
     },
     "linux": {
+      "executableName": "portfolio-studio",
       "icon": "build/icon.png",
       "target": [
         {
