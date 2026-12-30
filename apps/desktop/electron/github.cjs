@@ -22,25 +22,34 @@ function tokenFile() {
   return path.join(app.getPath("userData"), "github-token.bin");
 }
 
-function loadToken() {
+// safeStorage's synchronous methods are deprecated since Electron 45 (removed in 46); the async
+// ones use the same OS key stores and read tokens written by the old synchronous API.
+
+async function loadToken() {
   try {
-    if (!safeStorage.isEncryptionAvailable()) return;
+    if (!(await safeStorage.isAsyncEncryptionAvailable())) return;
     const file = tokenFile();
     if (!fs.existsSync(file)) return;
-    token = safeStorage.decryptString(fs.readFileSync(file));
+    const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(fs.readFileSync(file));
+    token = result;
     persisted = true;
+    // The OS key was rotated or upgraded: store the token again with the new key.
+    if (shouldReEncrypt) await saveToken(result);
   } catch {
     token = null;
     persisted = false;
   }
 }
 
-function saveToken(value) {
+async function saveToken(value) {
   token = value;
   persisted = false;
   // Without OS encryption (e.g. Linux with no keyring) keep the token in memory only.
-  if (!safeStorage.isEncryptionAvailable()) return;
-  fs.writeFileSync(tokenFile(), safeStorage.encryptString(value), { mode: 0o600 });
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) return;
+  const encrypted = await safeStorage.encryptStringAsync(value);
+  // A disconnect while encrypting wins: don't write a token the user just removed.
+  if (token !== value) return;
+  fs.writeFileSync(tokenFile(), encrypted, { mode: 0o600 });
   persisted = true;
 }
 
@@ -93,12 +102,13 @@ function isValidApiPath(value) {
 }
 
 function registerGitHubIpc(isTrustedSender) {
-  loadToken();
+  const tokenLoaded = loadToken();
 
   const handle = (channel, fn) =>
     ipcMain.handle(channel, (event, ...args) => {
       if (!isTrustedSender(event)) throw new Error("Untrusted sender.");
-      return fn(...args);
+      // Answer only once the saved token has been read, so the first status isn't "disconnected".
+      return tokenLoaded.then(() => fn(...args));
     });
 
   handle("github:status", () => ({ connected: Boolean(token), persisted }));
@@ -145,7 +155,7 @@ function registerGitHubIpc(isTrustedSender) {
       });
 
       if (data.access_token) {
-        saveToken(data.access_token);
+        await saveToken(data.access_token);
         if (pending === flow) pending = null;
         return { connected: true, persisted };
       }
@@ -171,11 +181,11 @@ function registerGitHubIpc(isTrustedSender) {
 
   // Token from "Sign in with GitHub" / "Link GitHub" (Supabase OAuth), so the import needs no
   // separate OAuth App. Stored exactly like a device-flow token.
-  handle("github:set-token", (value) => {
+  handle("github:set-token", async (value) => {
     if (typeof value !== "string" || !/^[A-Za-z0-9_]{20,255}$/.test(value)) {
       throw new Error("Invalid GitHub token.");
     }
-    saveToken(value);
+    await saveToken(value);
     return { connected: true, persisted };
   });
 
