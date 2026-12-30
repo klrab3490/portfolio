@@ -31,7 +31,7 @@ Monorepo for **Portfolio v3** (`main` branch), preserving **v2** (`v2` branch / 
 
 Portfolio Studio offers two sign-ins; both reach the same single admin account:
 
-- **Email and password**, with **Remember on this computer**: the login is saved encrypted in the OS keychain (Electron `safeStorage`) and filled in next time.
+- **Email and password**. The password is never stored: Supabase keeps its session (with a refresh token) on this computer, so you stay signed in across restarts until you sign out. Only the last email is remembered, to prefill the form.
 - **Sign in with GitHub** (Supabase OAuth with PKCE). The studio opens GitHub in your browser and catches the redirect on `http://127.0.0.1:47823/auth/callback`.
 
 One-time setup for GitHub sign-in:
@@ -64,4 +64,6 @@ One-time setup: on GitHub, create an OAuth App (Settings → Developer settings 
   git tag desktop-v3.1.0 && git push origin desktop-v3.1.0
   ```
 
-To build installers locally: `pnpm --filter @portfolio/desktop dist` (output in `apps/desktop/release/`).
+To build installers locally: `pnpm --filter @portfolio/desktop dist` (output in `apps/desktop/release/`). The studio checks the latest GitHub Release on startup and shows a "Version X is available" banner that opens the release page; there is no auto-update, since builds are unsigned.
+
+Desktop checks: in `apps/desktop`, `pnpm test` (Vitest) and `pnpm lint` (ESLint).

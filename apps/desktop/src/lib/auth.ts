@@ -6,10 +6,6 @@ export interface AuthBridge {
   callbackUrl(): Promise<string>;
   oauth(authorizeUrl: string): Promise<{ code: string } | { error: string }>;
   cancelOAuth(): Promise<void>;
-  keychainAvailable(): Promise<boolean>;
-  getSavedLogin(): Promise<{ email: string; password: string } | null>;
-  setSavedLogin(login: { email: string; password: string }): Promise<boolean>;
-  clearSavedLogin(): Promise<void>;
 }
 
 /** Undefined outside the desktop app (e.g. the Vite page in a normal browser). */
@@ -45,7 +41,7 @@ async function runOAuth(client: SupabaseClient, authorizeUrl: string | undefined
   try {
     result = await bridge.oauth(authorizeUrl);
   } catch (err) {
-    throw new Error(bridgeErrorMessage(err));
+    throw new Error(bridgeErrorMessage(err), { cause: err });
   }
   if ("error" in result) throw new Error(friendlyOAuthError(result.error));
 

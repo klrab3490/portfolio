@@ -25,7 +25,11 @@ interface GitHubBridge {
 
 declare global {
   interface Window {
-    studio?: { github: GitHubBridge; auth: import("./auth").AuthBridge };
+    studio?: {
+      github: GitHubBridge;
+      auth: import("./auth").AuthBridge;
+      updates?: import("./updates").UpdatesBridge;
+    };
   }
 }
 
@@ -247,7 +251,7 @@ export function findExistingProject(repo: GitHubRepo, projects: ProjectRow[]): P
   return projects.find((p) => p.github_url?.toLowerCase() === url || p.slug === slug);
 }
 
-function titleFromName(name: string): string {
+export function titleFromName(name: string): string {
   return name
     .replace(/[-_.]+/g, " ")
     .replace(/([a-z])([A-Z])/g, "$1 $2")
@@ -264,7 +268,7 @@ const CATEGORY_TOPICS: [string, string[]][] = [
   ["Tooling", ["cli", "tool", "tooling", "devtools", "library", "sdk"]],
 ];
 
-function guessCategory(repo: GitHubRepo, languages: string[]): string {
+export function guessCategory(repo: GitHubRepo, languages: string[]): string {
   const tags = new Set([...(repo.topics || []), ...languages.map((l) => l.toLowerCase())]);
   for (const [category, topics] of CATEGORY_TOPICS) {
     if (topics.some((t) => tags.has(t))) return category;

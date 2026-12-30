@@ -2,6 +2,7 @@ const { app, BrowserWindow, shell } = require("electron");
 const path = require("path");
 const { registerGitHubIpc } = require("./github.cjs");
 const { registerAuthIpc } = require("./auth.cjs");
+const { registerUpdateIpc } = require("./updates.cjs");
 
 const isDev = process.env.NODE_ENV === "development" || !app.isPackaged;
 const devUrl = "http://localhost:5173";
@@ -63,10 +64,11 @@ app.whenReady().then(() => {
   if (process.platform === "darwin" && isDev && app.dock) {
     app.dock.setIcon(iconPath);
   }
-  // Only the app's own page may use the GitHub bridge.
+  // Only the app's own page may use the bridges.
   const isTrustedSender = (event) => isAppUrl(event.senderFrame?.url || "");
   registerGitHubIpc(isTrustedSender);
   registerAuthIpc(isTrustedSender);
+  registerUpdateIpc(isTrustedSender);
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
