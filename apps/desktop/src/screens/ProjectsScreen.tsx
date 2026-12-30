@@ -1,5 +1,6 @@
+import type { StudioClient } from "../lib/supabase";
 import { useState } from "react";
-import type { Session, SupabaseClient } from "@supabase/supabase-js";
+import type { Session } from "@supabase/supabase-js";
 import { FolderPlus, Github, Loader2, LogOut, Settings } from "lucide-react";
 import type { ProjectRow } from "../lib/projects";
 import { emptyForm, formFromProject, payloadFromForm } from "../lib/projectForm";
@@ -17,7 +18,7 @@ import GitHubImport from "../components/GitHubImport";
 import logoUrl from "../assets/logo.svg";
 
 interface Props {
-  client: SupabaseClient;
+  client: StudioClient;
   /** Supabase URL, so cached projects of another connection are never shown. */
   scope: string;
   session: Session;

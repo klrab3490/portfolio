@@ -1,5 +1,5 @@
+import type { StudioClient } from "../lib/supabase";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   CheckCircle2,
   ExternalLink,
@@ -31,7 +31,7 @@ import {
 import { signInWithGitHub } from "../lib/auth";
 
 interface Props {
-  client: SupabaseClient;
+  client: StudioClient;
   /** The studio account has a linked GitHub identity: connect through it, no OAuth App setup. */
   githubLinked: boolean;
   projects: ProjectRow[];

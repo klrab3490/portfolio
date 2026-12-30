@@ -1,5 +1,6 @@
+import type { StudioClient } from "../lib/supabase";
 import { useEffect, useEffectEvent, useState } from "react";
-import type { Session, SupabaseClient } from "@supabase/supabase-js";
+import type { Session } from "@supabase/supabase-js";
 
 export type AdminStatus = "checking" | "admin" | "denied";
 
@@ -17,10 +18,10 @@ interface Callbacks {
  * Only the single admin may use the studio. If no admin exists yet, the signed-in account claims
  * the role (first-time setup). Anyone else is signed out again.
  */
-export function useAdmin(client: SupabaseClient | null, session: Session | null, callbacks: Callbacks) {
+export function useAdmin(client: StudioClient | null, session: Session | null, callbacks: Callbacks) {
   // null = not known yet. false = first-time setup: the studio asks the user to create the admin account.
   const [existsState, setExistsState] = useState<{
-    client: SupabaseClient;
+    client: StudioClient;
     exists: boolean;
     setupError: string;
   } | null>(null);

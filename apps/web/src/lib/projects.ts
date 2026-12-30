@@ -1,22 +1,8 @@
 import { cache } from "react";
 import { getSupabaseClient } from "./supabase";
 
-export interface Project {
-  id: string;
-  slug: string;
-  title: string;
-  tagline: string;
-  description: string;
-  category: string;
-  tech_stack: string[];
-  image_url: string | null;
-  github_url: string | null;
-  live_url: string | null;
-  featured: boolean;
-  sort_order: number;
-  is_published: boolean;
-  year: string;
-}
+export type { Project } from "@portfolio/shared";
+import type { Project } from "@portfolio/shared";
 
 const COLUMNS =
   "id, slug, title, tagline, description, category, tech_stack, image_url, github_url, live_url, featured, sort_order, is_published, year";
@@ -46,7 +32,7 @@ export const fetchPublishedProjects = cache(async (): Promise<{
   }
 
   // An empty result is real: the admin may have unpublished everything.
-  return { projects: (data ?? []) as Project[], source: "supabase" };
+  return { projects: data ?? [], source: "supabase" };
 });
 
 export async function fetchProjectBySlug(slug: string): Promise<Project | null> {

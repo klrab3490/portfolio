@@ -1,16 +1,16 @@
 import { useState } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   createDesktopSupabaseClient,
   getSavedSupabaseConfig,
   saveSupabaseConfig,
   verifySupabaseConnection,
+  type StudioClient,
 } from "../lib/supabase";
 
 interface Props {
   /** Shows a Cancel button (there is a working connection to go back to). */
   onCancel?: () => void;
-  onConnected: (client: SupabaseClient, url: string) => void;
+  onConnected: (client: StudioClient, url: string) => void;
 }
 
 export default function ConnectScreen({ onCancel, onConnected }: Props) {

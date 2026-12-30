@@ -1,6 +1,6 @@
+import type { StudioClient } from "../lib/supabase";
 import type { Dispatch, SetStateAction } from "react";
 import { useState } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { CheckCircle2, ExternalLink, ImagePlus, Save, UploadCloud } from "lucide-react";
 import { slugify } from "../lib/projects";
 import type { ProjectForm } from "../lib/projectForm";
@@ -8,7 +8,7 @@ import { ACCEPTED_IMAGE_TYPES, shrinkToWebp, validateImageFile } from "../lib/im
 import { PROJECT_ASSETS_BUCKET } from "../hooks/useProjects";
 
 interface Props {
-  client: SupabaseClient;
+  client: StudioClient;
   form: ProjectForm;
   setForm: Dispatch<SetStateAction<ProjectForm>>;
   slugTouched: boolean;

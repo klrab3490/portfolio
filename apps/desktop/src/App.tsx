@@ -1,8 +1,7 @@
 import { useState } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
-import { createDesktopSupabaseClient, getSavedSupabaseConfig } from "./lib/supabase";
+import { createDesktopSupabaseClient, getSavedSupabaseConfig, type StudioClient } from "./lib/supabase";
 import { useSession } from "./hooks/useSession";
 import { useAdmin } from "./hooks/useAdmin";
 import { projectsKey } from "./hooks/useProjects";
@@ -12,7 +11,7 @@ import ProjectsScreen from "./screens/ProjectsScreen";
 import UpdateBanner from "./components/UpdateBanner";
 
 interface Connection {
-  client: SupabaseClient | null;
+  client: StudioClient | null;
   url: string;
 }
 

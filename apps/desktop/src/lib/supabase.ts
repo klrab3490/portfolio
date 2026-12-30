@@ -1,4 +1,8 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@portfolio/shared";
+
+/** Supabase client typed with the generated schema (packages/shared). */
+export type StudioClient = SupabaseClient<Database>;
 
 const STORAGE_URL_KEY = "portfolio_studio_supabase_url";
 const STORAGE_KEY_KEY = "portfolio_studio_supabase_key";
@@ -47,7 +51,7 @@ const sessionStorageWithoutProviderTokens = {
 export function createDesktopSupabaseClient(
   url: string,
   key: string
-): SupabaseClient | null {
+): StudioClient | null {
   const trimmedUrl = url.trim();
   const trimmedKey = key.trim();
   if (!trimmedUrl || !trimmedKey) return null;
@@ -56,7 +60,7 @@ export function createDesktopSupabaseClient(
     const { protocol } = new URL(trimmedUrl);
     if (protocol !== "https:" && protocol !== "http:") return null;
     // PKCE: required for "Sign in with GitHub" in the desktop app (see electron/auth.cjs).
-    return createClient(trimmedUrl, trimmedKey, {
+    return createClient<Database>(trimmedUrl, trimmedKey, {
       auth: { flowType: "pkce", storage: sessionStorageWithoutProviderTokens },
     });
   } catch {

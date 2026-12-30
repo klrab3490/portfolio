@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { StudioClient } from "./supabase";
 import { bridgeErrorMessage } from "./github";
 
 // Bridge to electron/auth.cjs (exposed by electron/preload.cjs).
@@ -32,7 +32,7 @@ function friendlyOAuthError(message: string): string {
   return message;
 }
 
-async function runOAuth(client: SupabaseClient, authorizeUrl: string | undefined): Promise<void> {
+async function runOAuth(client: StudioClient, authorizeUrl: string | undefined): Promise<void> {
   const bridge = getAuthBridge();
   if (!bridge) throw new Error("GitHub sign-in works in the desktop app only.");
   if (!authorizeUrl) throw new Error("Supabase didn't return a sign-in URL.");
@@ -65,7 +65,7 @@ async function runOAuth(client: SupabaseClient, authorizeUrl: string | undefined
 const GITHUB_SCOPES = "repo read:user user:email";
 
 /** Signs in with GitHub through Supabase. The admin check then runs as for any sign-in. */
-export async function signInWithGitHub(client: SupabaseClient): Promise<void> {
+export async function signInWithGitHub(client: StudioClient): Promise<void> {
   const bridge = getAuthBridge();
   if (!bridge) throw new Error("GitHub sign-in works in the desktop app only.");
   const { data, error } = await client.auth.signInWithOAuth({
@@ -81,7 +81,7 @@ export async function signInWithGitHub(client: SupabaseClient): Promise<void> {
 }
 
 /** Links a GitHub account to the signed-in user, so "Sign in with GitHub" reaches the same account. */
-export async function linkGitHub(client: SupabaseClient): Promise<void> {
+export async function linkGitHub(client: StudioClient): Promise<void> {
   const bridge = getAuthBridge();
   if (!bridge) throw new Error("Linking GitHub works in the desktop app only.");
   const { data, error } = await client.auth.linkIdentity({

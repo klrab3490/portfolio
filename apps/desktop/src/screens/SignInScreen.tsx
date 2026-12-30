@@ -1,12 +1,12 @@
+import type { StudioClient } from "../lib/supabase";
 import { useState } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { Github, Loader2, Settings } from "lucide-react";
 import { getAuthBridge, signInWithGitHub } from "../lib/auth";
 import { getLastEmail, saveLastEmail } from "../lib/lastEmail";
 import logoUrl from "../assets/logo.svg";
 
 interface Props {
-  client: SupabaseClient;
+  client: StudioClient;
   /** False: first-time setup, show "Create admin account" instead of the sign-in form. */
   adminExists: boolean;
   setAdminExists: (exists: boolean) => void;

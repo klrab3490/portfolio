@@ -1,0 +1,14 @@
+{
+  "name": "@portfolio/shared",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Types shared by the website and Portfolio Studio, generated from the Supabase schema",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./database": "./src/database.ts"
+  },
+  "scripts": {
+    "gen:types": "supabase gen types typescript --project-id \"${SUPABASE_PROJECT_ID:?set SUPABASE_PROJECT_ID}\" --schema public > src/database.ts"
+  }
+}

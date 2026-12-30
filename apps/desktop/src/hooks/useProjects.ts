@@ -1,5 +1,5 @@
+import type { StudioClient } from "../lib/supabase";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ProjectRow } from "../lib/projects";
 
 export const PROJECT_ASSETS_BUCKET = "project-assets";
@@ -10,7 +10,7 @@ export const projectsKey = ["projects"] as const;
 export type ProjectPayload = Omit<ProjectRow, "id">;
 
 /** The studio's projects, featured first. `scope` (the Supabase URL) keeps projects apart. */
-export function useProjects(client: SupabaseClient | null, scope: string, enabled: boolean) {
+export function useProjects(client: StudioClient | null, scope: string, enabled: boolean) {
   return useQuery({
     queryKey: [...projectsKey, scope],
     enabled: enabled && client !== null,
@@ -34,7 +34,7 @@ export function useInvalidateProjects() {
 }
 
 /** Creates (no id) or updates (with id) a project. */
-export function useSaveProject(client: SupabaseClient) {
+export function useSaveProject(client: StudioClient) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, payload }: { id: string; payload: ProjectPayload }) => {
@@ -51,7 +51,7 @@ export function useSaveProject(client: SupabaseClient) {
  * Deletes a project, then its cover image. Resolves with a warning if only the image
  * couldn't be removed.
  */
-export function useDeleteProject(client: SupabaseClient) {
+export function useDeleteProject(client: StudioClient) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (project: ProjectRow): Promise<string> => {
