@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
+import { RoleTimeline } from "@/components/role-timeline";
 import { PROFILE } from "@/data/profile";
 
 export default function AboutPage() {
@@ -37,6 +38,27 @@ export default function AboutPage() {
               className="object-cover"
             />
           </div>
+        </div>
+      </section>
+
+      <section id="experience" className="mt-16 scroll-mt-24 border-t border-border pt-12">
+        <h2 className="text-2xl font-bold tracking-tight text-foreground">
+          Experience
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Where I work now, and the roles and client work that led here.
+        </p>
+        <div className="mt-8">
+          <RoleTimeline roles={PROFILE.experience} />
+        </div>
+      </section>
+
+      <section id="internships" className="mt-16 scroll-mt-24 border-t border-border pt-12">
+        <h2 className="text-2xl font-bold tracking-tight text-foreground">
+          Internships
+        </h2>
+        <div className="mt-8">
+          <RoleTimeline roles={PROFILE.internships} />
         </div>
       </section>
 

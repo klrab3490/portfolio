@@ -16,9 +16,9 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Rahul A B — Full-Stack Developer & Hardware Tinkerer",
+  title: "Rahul A B — AI Engineer & Full-Stack Developer",
   description:
-    "Personal portfolio of Rahul A B showcasing web applications, desktop utilities, and embedded hardware projects.",
+    "Personal portfolio of Rahul A B, AI Engineer: agentic AI systems, full-stack web applications, desktop tools, and embedded hardware projects.",
 };
 
 export default function RootLayout({
