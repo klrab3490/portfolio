@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   CheckCircle2,
@@ -89,8 +89,11 @@ export default function GitHubImport({
     };
   }, [bridge]);
 
+  const loadAccountOnConnect = useEffectEvent(() => {
+    loadAccount();
+  });
   useEffect(() => {
-    if (connected) loadAccount();
+    if (connected) loadAccountOnConnect();
   }, [connected]);
 
   async function loadAccount() {
