@@ -4,10 +4,11 @@
 //    supabase-js; we open it in the system browser and catch the redirect on a loopback
 //    server (http://127.0.0.1:47823/auth/callback), then hand the one-time code back.
 //    The code is useless without the PKCE verifier, which stays in the renderer.
-// 2. "Remember on this computer": email + password encrypted with the OS keychain
-//    (Electron safeStorage) in the app's user-data folder.
+//
+// No password is stored: Supabase keeps its own session (with a refresh token) in the
+// renderer's localStorage, so the user stays signed in across restarts.
 
-const { ipcMain, safeStorage, shell, app, BrowserWindow } = require("electron");
+const { ipcMain, shell, app, BrowserWindow } = require("electron");
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -115,45 +116,19 @@ function waitForOAuthCallback(authorizeUrl) {
   });
 }
 
-// ---- Remembered login ----
+// ---- Legacy remembered login ----
 
-function loginFile() {
-  return path.join(app.getPath("userData"), "saved-login.bin");
-}
-
-function getSavedLogin() {
-  try {
-    if (!safeStorage.isEncryptionAvailable()) return null;
-    const file = loginFile();
-    if (!fs.existsSync(file)) return null;
-    const value = JSON.parse(safeStorage.decryptString(fs.readFileSync(file)));
-    return typeof value?.email === "string" && typeof value?.password === "string" ? value : null;
-  } catch {
-    return null;
-  }
-}
-
-function setSavedLogin(login) {
-  if (typeof login?.email !== "string" || typeof login?.password !== "string") {
-    throw new Error("Invalid login.");
-  }
-  if (!safeStorage.isEncryptionAvailable()) {
-    throw new Error("This system has no secure keychain, so the login can't be remembered.");
-  }
-  const data = JSON.stringify({ email: login.email, password: login.password });
-  fs.writeFileSync(loginFile(), safeStorage.encryptString(data), { mode: 0o600 });
-  return true;
-}
-
-function clearSavedLogin() {
-  try {
-    fs.unlinkSync(loginFile());
-  } catch {
-    // already gone
-  }
+// Older versions saved email + password (encrypted) in this file. Delete it: the password must
+// not linger on disk now that the feature is gone.
+function removeLegacySavedLogin() {
+  fs.rm(path.join(app.getPath("userData"), "saved-login.bin"), { force: true }, () => {
+    // nothing to do if it is missing or can't be removed
+  });
 }
 
 function registerAuthIpc(isTrustedSender) {
+  removeLegacySavedLogin();
+
   const handle = (channel, fn) =>
     ipcMain.handle(channel, (event, ...args) => {
       if (!isTrustedSender(event)) throw new Error("Untrusted sender.");
@@ -168,10 +143,6 @@ function registerAuthIpc(isTrustedSender) {
       finishFlow();
     }
   });
-  handle("auth:keychain-available", () => safeStorage.isEncryptionAvailable());
-  handle("auth:saved-login-get", () => getSavedLogin());
-  handle("auth:saved-login-set", (login) => setSavedLogin(login));
-  handle("auth:saved-login-clear", () => clearSavedLogin());
 }
 
 module.exports = { registerAuthIpc };

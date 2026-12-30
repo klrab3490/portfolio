@@ -1,4 +1,4 @@
-// Exposes a small, fixed GitHub API to the renderer. No token or Node access crosses this bridge.
+// Exposes a small, fixed API (GitHub, sign-in, update notice) to the renderer. No token or Node access crosses this bridge.
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("studio", {
@@ -15,9 +15,9 @@ contextBridge.exposeInMainWorld("studio", {
     callbackUrl: () => ipcRenderer.invoke("auth:callback-url"),
     oauth: (authorizeUrl) => ipcRenderer.invoke("auth:oauth", authorizeUrl),
     cancelOAuth: () => ipcRenderer.invoke("auth:oauth-cancel"),
-    keychainAvailable: () => ipcRenderer.invoke("auth:keychain-available"),
-    getSavedLogin: () => ipcRenderer.invoke("auth:saved-login-get"),
-    setSavedLogin: (login) => ipcRenderer.invoke("auth:saved-login-set", login),
-    clearSavedLogin: () => ipcRenderer.invoke("auth:saved-login-clear"),
+  },
+  updates: {
+    // Result of the startup check for a newer release (read-only; null if unknown).
+    get: () => ipcRenderer.invoke("updates:get"),
   },
 });
