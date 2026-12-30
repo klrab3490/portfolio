@@ -26,7 +26,7 @@ export function RoleTimeline({ roles }: { roles: Role[] }) {
             <span
               aria-hidden
               className={cn(
-                "absolute -left-[31px] top-6 flex h-3 w-3 items-center justify-center sm:-left-[39px]",
+                "absolute left-[-31px] top-6 flex h-3 w-3 items-center justify-center sm:left-[-39px]",
               )}
             >
               {current && (

@@ -1,7 +1,7 @@
 name: CI
 
-# Quick check that both apps type-check and build. No secrets: the website builds
-# with its fallback projects when Supabase isn't configured.
+# Lint, test, type-check and build both apps. No secrets: the website builds
+# with no projects when Supabase isn't configured.
 
 on:
   pull_request:
@@ -33,8 +33,14 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: Lint website
+        run: pnpm --filter @portfolio/web lint
+
+      - name: Test website
+        run: pnpm --filter @portfolio/web test
+
       - name: Type-check website
-        run: pnpm --filter @portfolio/web exec tsc --noEmit
+        run: pnpm --filter @portfolio/web typecheck
 
       - name: Build website
         run: pnpm build:web
