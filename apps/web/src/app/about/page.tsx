@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { RoleTimeline } from "@/components/role-timeline";
+import { SkillGroups } from "@/components/skill-groups";
 import { PROFILE } from "@/data/profile";
+
+export const metadata: Metadata = {
+  title: "About",
+  description: "Experience, internships, skills, and education of Rahul A B, AI Engineer at Intrium.",
+};
 
 export default function AboutPage() {
   return (
@@ -23,13 +30,13 @@ export default function AboutPage() {
               alt="Rahul A B signature"
               width={140}
               height={56}
-              className="h-auto w-36 opacity-85"
+              className="h-auto w-36 opacity-85 dark:opacity-90 dark:invert"
             />
           </div>
         </div>
 
         <div className="lg:col-span-4">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-border bg-secondary">
+          <div className="relative aspect-4/5 overflow-hidden rounded-2xl border border-border bg-secondary">
             <Image
               src="/rahul.png"
               alt={PROFILE.name}
@@ -67,23 +74,7 @@ export default function AboutPage() {
           Skills &amp; Technologies
         </h2>
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
-          {PROFILE.skills.map((group) => (
-            <div
-              key={group.group}
-              className="rounded-xl border border-border bg-card p-5"
-            >
-              <h3 className="text-sm font-semibold text-foreground">
-                {group.group}
-              </h3>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {group.items.map((item) => (
-                  <Badge key={item} variant="secondary">
-                    {item}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          ))}
+          <SkillGroups />
         </div>
       </section>
 

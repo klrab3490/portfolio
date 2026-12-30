@@ -25,6 +25,14 @@ export default function ContactPage() {
       return;
     }
 
+    // Honeypot: people never see this field, bots fill it in. Pretend it worked.
+    const data = new FormData(formRef.current);
+    if (data.get("company")) {
+      setStatus("sent");
+      formRef.current.reset();
+      return;
+    }
+
     setStatus("sending");
     try {
       await emailjs.sendForm(serviceId, templateId, formRef.current, publicKey);
@@ -65,7 +73,7 @@ export default function ContactPage() {
         <form
           ref={formRef}
           onSubmit={handleSubmit}
-          className="space-y-5 rounded-2xl border border-border bg-card p-6 sm:p-8 lg:col-span-7"
+          className="relative space-y-5 rounded-2xl border border-border bg-card p-6 sm:p-8 lg:col-span-7"
         >
           <div>
             <label
@@ -94,9 +102,17 @@ export default function ContactPage() {
               id="user_message"
               name="user_message"
               required
+              minLength={10}
+              maxLength={5000}
               rows={5}
               placeholder="Tell me about what you are building..."
             />
+          </div>
+
+          {/* Spam trap: hidden from people and screen readers. */}
+          <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+            <label htmlFor="company">Company</label>
+            <input id="company" name="company" type="text" tabIndex={-1} autoComplete="off" />
           </div>
 
           <Button
@@ -109,16 +125,18 @@ export default function ContactPage() {
             {status === "sending" ? "Sending..." : "Send message"}
           </Button>
 
-          {status === "sent" && (
-            <p className="text-sm font-medium text-emerald-700">
-              Your message has been sent successfully.
-            </p>
-          )}
-          {status === "error" && (
-            <p className="text-sm text-destructive">
-              Could not send via EmailJS right now. Check your EmailJS keys or reach out via LinkedIn/GitHub.
-            </p>
-          )}
+          <div aria-live="polite" className="min-h-5">
+            {status === "sent" && (
+              <p className="text-sm font-medium text-success">
+                Thanks, your message is on its way. I&apos;ll reply by email.
+              </p>
+            )}
+            {status === "error" && (
+              <p className="text-sm text-destructive">
+                Sorry, the message couldn&apos;t be sent just now. Please try again in a moment, or reach me on LinkedIn.
+              </p>
+            )}
+          </div>
         </form>
       </div>
     </div>

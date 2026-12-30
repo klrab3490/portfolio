@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { getSupabaseClient } from "./supabase";
 
 export interface Project {
@@ -17,10 +18,14 @@ export interface Project {
   year: string;
 }
 
-export async function fetchPublishedProjects(): Promise<{
+const COLUMNS =
+  "id, slug, title, tagline, description, category, tech_stack, image_url, github_url, live_url, featured, sort_order, is_published, year";
+
+/** Published projects, featured first. Deduplicated per request with React's cache(). */
+export const fetchPublishedProjects = cache(async (): Promise<{
   projects: Project[];
   source: "supabase" | "unconfigured";
-}> {
+}> => {
   const supabase = getSupabaseClient();
   // No Supabase env (e.g. CI builds): show no projects rather than bundled data.
   if (!supabase) {
@@ -29,9 +34,7 @@ export async function fetchPublishedProjects(): Promise<{
 
   const { data, error } = await supabase
     .from("projects")
-    .select(
-      "id, slug, title, tagline, description, category, tech_stack, image_url, github_url, live_url, featured, sort_order, is_published, year"
-    )
+    .select(COLUMNS)
     .eq("is_published", true)
     .order("featured", { ascending: false })
     .order("sort_order", { ascending: true })
@@ -44,4 +47,9 @@ export async function fetchPublishedProjects(): Promise<{
 
   // An empty result is real: the admin may have unpublished everything.
   return { projects: (data ?? []) as Project[], source: "supabase" };
+});
+
+export async function fetchProjectBySlug(slug: string): Promise<Project | null> {
+  const { projects } = await fetchPublishedProjects();
+  return projects.find((p) => p.slug === slug) ?? null;
 }

@@ -44,17 +44,15 @@ export function HeroSection() {
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link href="/projects">
-              <Button size="lg" variant="default">
+            <Button asChild size="lg" variant="default" className="group/cta">
+              <Link href="/projects">
                 View projects
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-            <Link href="/contact">
-              <Button size="lg" variant="outline">
-                Contact me
-              </Button>
-            </Link>
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover/cta:translate-x-0.5" />
+              </Link>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link href="/contact">Contact me</Link>
+            </Button>
           </div>
         </motion.div>
 
@@ -64,7 +62,7 @@ export function HeroSection() {
           transition={{ duration: 0.45, delay: 0.08 }}
           className="lg:col-span-5"
         >
-          <div className="relative mx-auto aspect-[4/5] max-w-sm overflow-hidden rounded-2xl border border-border bg-secondary">
+          <div className="relative mx-auto aspect-4/5 max-w-sm overflow-hidden rounded-2xl border border-border bg-secondary">
             <Image
               src="/rahul.png"
               alt={PROFILE.name}

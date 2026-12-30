@@ -5,6 +5,9 @@ const supabaseKey =
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
+/** Every Supabase read is tagged, so POST /api/revalidate can refresh all project pages at once. */
+export const PROJECTS_TAG = "projects";
+
 export function getSupabaseClient(): SupabaseClient | null {
   if (!supabaseUrl || !supabaseKey) {
     return null;
@@ -13,6 +16,10 @@ export function getSupabaseClient(): SupabaseClient | null {
   return createClient(supabaseUrl, supabaseKey, {
     auth: {
       persistSession: false,
+    },
+    global: {
+      fetch: (input, init) =>
+        fetch(input, { ...init, next: { tags: [PROJECTS_TAG], revalidate: 3600 } }),
     },
   });
 }

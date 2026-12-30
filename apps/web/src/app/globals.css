@@ -1,38 +1,118 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+/* Dark mode follows a `.dark` class on <html>, set by next-themes. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: 40 23% 97%;
-  --foreground: 24 10% 10%;
-  --card: 0 0% 100%;
-  --card-foreground: 24 10% 10%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 24 10% 10%;
-  --primary: 24 10% 10%;
-  --primary-foreground: 40 23% 97%;
-  --secondary: 36 16% 92%;
-  --secondary-foreground: 24 10% 10%;
-  --muted: 36 14% 91%;
-  --muted-foreground: 24 6% 42%;
-  --accent: 18 82% 45%;
-  --accent-foreground: 0 0% 100%;
-  --border: 34 14% 86%;
-  --input: 34 14% 82%;
-  --ring: 18 82% 45%;
+  --background: hsl(40 23% 97%);
+  --foreground: hsl(24 10% 10%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(24 10% 10%);
+  --primary: hsl(24 10% 10%);
+  --primary-foreground: hsl(40 23% 97%);
+  --secondary: hsl(36 16% 92%);
+  --secondary-foreground: hsl(24 10% 10%);
+  --muted: hsl(36 14% 91%);
+  --muted-foreground: hsl(24 6% 40%);
+  --accent: hsl(18 82% 45%);
+  --accent-foreground: hsl(0 0% 100%);
+  --success: hsl(152 60% 32%);
+  --destructive: hsl(0 70% 45%);
+  --border: hsl(34 14% 86%);
+  --input: hsl(34 14% 82%);
+  --ring: hsl(18 82% 45%);
   --radius: 0.75rem;
 }
 
-html,
-body {
-  overflow-x: clip;
-  background-color: hsl(var(--background));
-  color: hsl(var(--foreground));
+.dark {
+  --background: hsl(24 10% 7%);
+  --foreground: hsl(40 20% 94%);
+  --card: hsl(24 9% 10%);
+  --card-foreground: hsl(40 20% 94%);
+  --primary: hsl(40 20% 94%);
+  --primary-foreground: hsl(24 10% 8%);
+  --secondary: hsl(24 8% 15%);
+  --secondary-foreground: hsl(40 20% 94%);
+  --muted: hsl(24 7% 15%);
+  --muted-foreground: hsl(30 8% 65%);
+  --accent: hsl(20 88% 56%);
+  --accent-foreground: hsl(24 10% 8%);
+  --success: hsl(152 55% 52%);
+  --destructive: hsl(0 75% 62%);
+  --border: hsl(24 7% 19%);
+  --input: hsl(24 7% 24%);
+  --ring: hsl(20 88% 56%);
 }
 
-*:focus-visible {
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: 2px;
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+
+  /* next/font exposes the loaded families as --font-jakarta / --font-jetbrains (see layout.tsx). */
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+@layer base {
+  /* Tailwind v4 defaults borders to currentColor; keep the v3 look. */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-border);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    overflow-x: clip;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Cross-fade between pages (React <ViewTransition> in layout.tsx). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -40,5 +120,10 @@ body {
   *::before,
   *::after {
     scroll-behavior: auto !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
   }
 }

@@ -2,12 +2,11 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { HeroSection } from "@/components/hero-section";
 import { ProjectGrid } from "@/components/project-grid";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { PROFILE } from "@/data/profile";
+import { SkillGroups } from "@/components/skill-groups";
 import { fetchPublishedProjects } from "@/lib/projects";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export default async function HomePage() {
   const { projects } = await fetchPublishedProjects();
@@ -52,31 +51,13 @@ export default async function HomePage() {
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 Tools and technologies I use across web, backend, and hardware builds.
               </p>
-              <Link href="/about" className="mt-5 inline-block">
-                <Button variant="outline" size="sm">
-                  More about me
-                </Button>
-              </Link>
+              <Button asChild variant="outline" size="sm" className="mt-5">
+                <Link href="/about">More about me</Link>
+              </Button>
             </div>
 
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-8">
-              {PROFILE.skills.map((group) => (
-                <div
-                  key={group.group}
-                  className="rounded-xl border border-border bg-card p-5"
-                >
-                  <h3 className="text-sm font-semibold text-foreground">
-                    {group.group}
-                  </h3>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {group.items.map((item) => (
-                      <Badge key={item} variant="secondary">
-                        {item}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              ))}
+              <SkillGroups />
             </div>
           </div>
         </div>
