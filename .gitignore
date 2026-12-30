@@ -28,3 +28,7 @@ apps/desktop/release/
 
 # Local-only seed data (project content, admin account). Never commit.
 supabase/seed.sql
+
+# Playwright
+apps/web/test-results/
+apps/web/playwright-report/
