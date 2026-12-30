@@ -3,8 +3,8 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "motion/react";
-import { ExternalLink, Github, Search } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowUpRight, ExternalLink, Github, Search } from "lucide-react";
 import type { Project } from "@/lib/projects";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,26 @@ function isOptimizableImage(src: string): boolean {
   } catch {
     return false;
   }
+}
+
+// Shown when a project has no image yet (e.g. a fresh GitHub import), so no card is ever blank.
+function FallbackCover({ project }: { project: Project }) {
+  return (
+    <div className="relative flex h-full flex-col justify-end overflow-hidden bg-[#1b1714] p-5">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -bottom-6 right-3 select-none text-7xl font-extrabold tracking-tighter text-accent/10"
+      >
+        {project.category}
+      </span>
+      <span className="font-mono text-[11px] uppercase tracking-wider text-accent">
+        {project.category} · {project.year}
+      </span>
+      <span className="mt-1 line-clamp-2 text-xl font-bold leading-tight tracking-tight text-[#f8f6f2]">
+        {project.title}
+      </span>
+    </div>
+  );
 }
 
 interface ProjectGridProps {
@@ -101,15 +121,25 @@ export function ProjectGrid({ projects, showSearch = false }: ProjectGridProps) 
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <motion.div layout className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <AnimatePresence mode="popLayout">
           {filtered.map((project, index) => (
             <motion.article
               key={project.id}
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              layout
+              initial={{ opacity: 0, y: 18, scale: 0.98 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
+              whileHover={{ y: -4 }}
               viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.35, delay: Math.min(index * 0.05, 0.25) }}
-              className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card"
+              transition={{
+                duration: 0.4,
+                ease: [0.22, 1, 0.36, 1],
+                delay: Math.min(index * 0.05, 0.25),
+                y: { type: "spring", stiffness: 320, damping: 24 },
+                layout: { type: "spring", stiffness: 380, damping: 32 },
+              }}
+              className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-[border-color,box-shadow] duration-300 hover:border-accent/40 hover:shadow-xl hover:shadow-foreground/[0.06]"
             >
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-secondary">
                 {project.image_url ? (
@@ -119,12 +149,15 @@ export function ProjectGrid({ projects, showSearch = false }: ProjectGridProps) 
                     fill
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                     unoptimized={!isOptimizableImage(project.image_url)}
-                    className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center font-mono text-xs text-muted-foreground">
-                    {project.category}
-                  </div>
+                  <FallbackCover project={project} />
+                )}
+                {project.live_url && (
+                  <span className="absolute right-3 top-3 inline-flex translate-y-1 items-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-medium text-foreground opacity-0 shadow-sm backdrop-blur transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                    Live <ArrowUpRight className="h-3 w-3" />
+                  </span>
                 )}
               </div>
 
@@ -136,7 +169,7 @@ export function ProjectGrid({ projects, showSearch = false }: ProjectGridProps) 
                   </span>
                 </div>
 
-                <h3 className="mt-3 text-lg font-semibold leading-snug text-foreground">
+                <h3 className="mt-3 text-lg font-semibold leading-snug text-foreground transition-colors duration-200 group-hover:text-accent">
                   {project.title}
                 </h3>
 
@@ -181,7 +214,8 @@ export function ProjectGrid({ projects, showSearch = false }: ProjectGridProps) 
               </div>
             </motion.article>
           ))}
-        </div>
+          </AnimatePresence>
+        </motion.div>
       )}
     </div>
   );
