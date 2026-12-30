@@ -19,7 +19,7 @@ export function getSupabaseClient(): SupabaseClient | null {
     },
     global: {
       fetch: (input, init) =>
-        fetch(input, { ...init, next: { tags: [PROJECTS_TAG], revalidate: 3600 } }),
+        fetch(input, { ...init, next: { tags: [PROJECTS_TAG], revalidate: 300 } }),
     },
   });
 }
