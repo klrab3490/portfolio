@@ -1,12 +1,20 @@
 import { useState } from "react";
-import { ExternalLink, ImageOff } from "lucide-react";
-import { getSiteUrl, resolveImageUrl, saveSiteUrl } from "../lib/siteUrl";
+import { CloudUpload, ExternalLink, ImageOff } from "lucide-react";
+import { getSiteUrl, isStorageUrl, resolveImageUrl, saveSiteUrl } from "../lib/siteUrl";
+
+interface Props {
+  src: string;
+  /** Copies the (resolved) image into Supabase Storage. Offered for covers stored elsewhere. */
+  onCopy?: (url: string) => void;
+  copying?: boolean;
+}
 
 /**
- * Preview of a project's cover. Full URLs (Supabase Storage, the web) load directly; site paths
- * like "/projects/x.jpg" load from the user's website, which Studio asks for once.
+ * Preview of a project's cover. Full URLs (Supabase Storage, the web) load directly, GitHub file
+ * links as their raw image, and site paths like "/projects/x.jpg" from the user's website,
+ * which Studio asks for once.
  */
-export default function CoverPreview({ src }: { src: string }) {
+export default function CoverPreview({ src, onCopy, copying = false }: Props) {
   const [siteUrl, setSiteUrl] = useState(getSiteUrl);
   const [siteInput, setSiteInput] = useState("");
   const [siteError, setSiteError] = useState("");
@@ -96,6 +104,17 @@ export default function CoverPreview({ src }: { src: string }) {
         >
           Open image <ExternalLink className="h-3 w-3" />
         </a>
+        {onCopy && !isStorageUrl(resolved.url) && !failed && (
+          <button
+            type="button"
+            onClick={() => onCopy(resolved.url)}
+            disabled={copying}
+            className="flex items-center gap-1 rounded-md border border-stone-300 bg-white px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-100 disabled:opacity-60"
+          >
+            <CloudUpload className="h-3 w-3" aria-hidden />
+            {copying ? "Copying…" : "Copy to Supabase"}
+          </button>
+        )}
         {src.trim().startsWith("/") && (
           <button
             type="button"

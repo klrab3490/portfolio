@@ -7,6 +7,7 @@ import type { ProjectForm } from "../lib/projectForm";
 import { ACCEPTED_IMAGE_TYPES, shrinkToWebp, validateImageFile } from "../lib/image";
 import { PROJECT_ASSETS_BUCKET } from "../hooks/useProjects";
 import CoverPreview from "./CoverPreview";
+import { bridgeErrorMessage } from "../lib/github";
 
 interface Props {
   client: StudioClient;
@@ -37,13 +38,8 @@ export default function ProjectEditor({
 }: Props) {
   const [uploading, setUploading] = useState(false);
 
-  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const input = e.target;
-    const file = input.files?.[0];
-    // Clear the picker so choosing the same file again still triggers a change.
-    input.value = "";
-    if (!file) return;
-
+  /** Shrinks an image to WebP, stores it in the project-assets bucket and uses it as the cover. */
+  async function uploadCover(file: Blob, successNotice: string): Promise<void> {
     const invalid = validateImageFile(file);
     if (invalid) {
       onError(invalid);
@@ -78,7 +74,37 @@ export default function ProjectEditor({
       image_url: pub.publicUrl,
       image_path: path,
     }));
-    onNotice("Image uploaded to Supabase Storage.");
+    onNotice(successNotice);
+  }
+
+  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const input = e.target;
+    const file = input.files?.[0];
+    // Clear the picker so choosing the same file again still triggers a change.
+    input.value = "";
+    if (!file) return;
+    await uploadCover(file, "Image uploaded to Supabase Storage.");
+  }
+
+  /** "Copy to Supabase": download a GitHub, website or other https image and store it. */
+  async function handleCopyToStorage(url: string) {
+    const images = window.studio?.images;
+    if (!images) {
+      onError("Copying images works in the desktop app only.");
+      return;
+    }
+    setUploading(true);
+    onError("");
+    let blob: Blob;
+    try {
+      const { type, data } = await images.fetch(url);
+      blob = new Blob([new Uint8Array(data)], { type });
+    } catch (err) {
+      setUploading(false);
+      onError(bridgeErrorMessage(err));
+      return;
+    }
+    await uploadCover(blob, "Image copied to Supabase Storage. Save the project to keep it.");
   }
 
   return (
@@ -291,11 +317,13 @@ export default function ProjectEditor({
             onChange={(e) =>
               setForm((prev) => ({ ...prev, image_url: e.target.value }))
             }
-            placeholder="Upload, or paste an image URL or site path (/projects/…)"
+            placeholder="Upload, or paste an image URL, GitHub file link or site path (/projects/…)"
             className="mt-3 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs"
           />
 
-          {form.image_url.trim() && <CoverPreview src={form.image_url} />}
+          {form.image_url.trim() && (
+            <CoverPreview src={form.image_url} onCopy={handleCopyToStorage} copying={uploading} />
+          )}
         </div>
 
         <div className="flex items-center gap-6">

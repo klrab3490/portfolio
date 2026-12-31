@@ -2,6 +2,8 @@
 // "/projects/janitor-bot.jpg"), which the website serves from its public/ folder.
 // Each user enters their own; kept in localStorage like the Supabase connection.
 
+import { toRawGitHubUrl } from "@portfolio/shared";
+
 const SITE_URL_KEY = "portfolio_studio_site_url";
 
 /** "https://example.com" from what the user typed, or "" if it isn't an http(s) URL. */
@@ -47,11 +49,21 @@ export type ResolvedImage =
 /** Where a cover's image_url can be loaded from inside Studio. */
 export function resolveImageUrl(src: string, siteUrl: string): ResolvedImage {
   const value = src.trim();
-  if (/^https?:\/\//i.test(value)) return { kind: "url", url: value };
+  if (/^https?:\/\//i.test(value)) return { kind: "url", url: toRawGitHubUrl(value) };
   if (value.startsWith("/") && !value.startsWith("//")) {
     if (!siteUrl) return { kind: "needs-site", path: value };
     // Encode spaces and the like, as the website does for odd file names.
     return { kind: "url", url: `${siteUrl}${encodeURI(value).replaceAll("+", "%2B")}` };
   }
   return { kind: "invalid" };
+}
+
+/** True for files already in a Supabase Storage bucket (nothing to copy). */
+export function isStorageUrl(src: string): boolean {
+  try {
+    const url = new URL(src.trim());
+    return url.hostname.endsWith(".supabase.co") && url.pathname.includes("/storage/v1/object/");
+  } catch {
+    return false;
+  }
 }

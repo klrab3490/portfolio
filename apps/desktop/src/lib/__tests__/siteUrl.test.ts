@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeSiteUrl, resolveImageUrl } from "../siteUrl";
+import { isStorageUrl, normalizeSiteUrl, resolveImageUrl } from "../siteUrl";
 
 describe("normalizeSiteUrl", () => {
   it("keeps just the origin and adds https when missing", () => {
@@ -34,6 +34,13 @@ describe("resolveImageUrl", () => {
     });
   });
 
+  it("turns GitHub file links into direct image URLs", () => {
+    expect(resolveImageUrl("https://github.com/o/r/blob/main/docs/shot.png", "")).toEqual({
+      kind: "url",
+      url: "https://raw.githubusercontent.com/o/r/main/docs/shot.png",
+    });
+  });
+
   it("asks for the website when a site path has nowhere to load from", () => {
     expect(resolveImageUrl("/projects/a.jpg", "")).toEqual({ kind: "needs-site", path: "/projects/a.jpg" });
   });
@@ -42,5 +49,14 @@ describe("resolveImageUrl", () => {
     expect(resolveImageUrl("//evil.example/a.png", site)).toEqual({ kind: "invalid" });
     expect(resolveImageUrl("projects/a.jpg", site)).toEqual({ kind: "invalid" });
     expect(resolveImageUrl("javascript:alert(1)", site)).toEqual({ kind: "invalid" });
+  });
+});
+
+describe("isStorageUrl", () => {
+  it("recognises Supabase Storage files only", () => {
+    expect(isStorageUrl("https://abc.supabase.co/storage/v1/object/public/project-assets/projects/a.webp")).toBe(true);
+    expect(isStorageUrl("https://abc.supabase.co/rest/v1/projects")).toBe(false);
+    expect(isStorageUrl("https://raw.githubusercontent.com/o/r/main/a.png")).toBe(false);
+    expect(isStorageUrl("/projects/a.jpg")).toBe(false);
   });
 });

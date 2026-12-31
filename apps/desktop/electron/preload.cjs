@@ -1,4 +1,4 @@
-// Exposes a small, fixed API (GitHub, sign-in, update notice) to the renderer. No token or Node access crosses this bridge.
+// Exposes a small, fixed API (GitHub, sign-in, image download, update notice) to the renderer. No token or Node access crosses this bridge.
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("studio", {
@@ -15,6 +15,10 @@ contextBridge.exposeInMainWorld("studio", {
     callbackUrl: () => ipcRenderer.invoke("auth:callback-url"),
     oauth: (authorizeUrl) => ipcRenderer.invoke("auth:oauth", authorizeUrl),
     cancelOAuth: () => ipcRenderer.invoke("auth:oauth-cancel"),
+  },
+  images: {
+    // Download an https image (for "Copy to Supabase"); returns { type, data }.
+    fetch: (url) => ipcRenderer.invoke("images:fetch", url),
   },
   updates: {
     // Result of the startup check for a newer release (read-only; null if unknown).

@@ -1,6 +1,7 @@
 import type { Database } from "./database";
 
 export type { Database } from "./database";
+export { toRawGitHubUrl } from "./images";
 
 type PublicTables = Database["public"]["Tables"];
 
