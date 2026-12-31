@@ -7,6 +7,9 @@
     "build:web": "pnpm --filter @portfolio/web build",
     "dev:desktop": "pnpm --filter @portfolio/desktop dev",
     "build:desktop": "pnpm --filter @portfolio/desktop build",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
     "gen:types": "pnpm --filter @portfolio/shared gen:types"
   },
