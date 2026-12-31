@@ -2,8 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Follow the system's light/dark setting: native controls and scrollbars switch with it, and the
-   components' dark: classes (Tailwind's default "media" dark mode) do the rest. */
+/* Light or dark follows View → Theme (System by default). Electron's nativeTheme.themeSource sets
+   prefers-color-scheme, so native controls, scrollbars and the components' dark: classes
+   (Tailwind's default "media" dark mode) all switch with it. */
 :root {
   color-scheme: light dark;
 }
