@@ -1,11 +1,12 @@
 import type { StudioClient } from "../lib/supabase";
 import type { Dispatch, SetStateAction } from "react";
 import { useState } from "react";
-import { CheckCircle2, ExternalLink, ImagePlus, Save, UploadCloud } from "lucide-react";
+import { CheckCircle2, ImagePlus, Save, UploadCloud } from "lucide-react";
 import { slugify } from "../lib/projects";
 import type { ProjectForm } from "../lib/projectForm";
 import { ACCEPTED_IMAGE_TYPES, shrinkToWebp, validateImageFile } from "../lib/image";
 import { PROJECT_ASSETS_BUCKET } from "../hooks/useProjects";
+import CoverPreview from "./CoverPreview";
 
 interface Props {
   client: StudioClient;
@@ -270,7 +271,7 @@ export default function ProjectEditor({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-medium text-stone-700">
               <ImagePlus className="h-4 w-4" />
-              Cover image (Supabase Storage)
+              Cover image
             </div>
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-100">
               <UploadCloud className="h-3.5 w-3.5" />
@@ -290,27 +291,11 @@ export default function ProjectEditor({
             onChange={(e) =>
               setForm((prev) => ({ ...prev, image_url: e.target.value }))
             }
-            placeholder="Or paste an image URL"
+            placeholder="Upload, or paste an image URL or site path (/projects/…)"
             className="mt-3 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs"
           />
 
-          {form.image_url && (
-            <div className="mt-3 flex items-center gap-3">
-              <img
-                src={form.image_url}
-                alt="Preview"
-                className="h-20 w-32 rounded-lg border border-stone-200 object-cover"
-              />
-              <a
-                href={form.image_url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-orange-600 hover:underline"
-              >
-                Open image <ExternalLink className="h-3 w-3" />
-              </a>
-            </div>
-          )}
+          {form.image_url.trim() && <CoverPreview src={form.image_url} />}
         </div>
 
         <div className="flex items-center gap-6">
