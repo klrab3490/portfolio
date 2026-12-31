@@ -29,6 +29,7 @@ import {
   type GitHubRepo,
 } from "../lib/github";
 import { signInWithGitHub } from "../lib/auth";
+import { fieldClass } from "../lib/ui";
 
 interface Props {
   client: StudioClient;
@@ -431,7 +432,7 @@ export default function GitHubImport({
                         value={clientId}
                         onChange={(e) => setClientId(e.target.value)}
                         placeholder="Ov23li..."
-                        className="w-full rounded-lg border border-stone-300 px-3 py-2 font-mono text-sm dark:border-stone-700"
+                        className={`${fieldClass} font-mono`}
                       />
                     </div>
                     {!githubLinked && signInError && (
@@ -490,7 +491,7 @@ export default function GitHubImport({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search your repositories"
-                  className="w-full rounded-lg border border-stone-300 py-2 pl-9 pr-3 text-sm dark:border-stone-700"
+                  className={`${fieldClass} pl-9`}
                 />
               </div>
 

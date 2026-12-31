@@ -6,6 +6,7 @@ import {
   verifySupabaseConnection,
   type StudioClient,
 } from "../lib/supabase";
+import { fieldClass } from "../lib/ui";
 
 interface Props {
   /** Shows a Cancel button (there is a working connection to go back to). */
@@ -62,7 +63,7 @@ export default function ConnectScreen({ onCancel, onConnected }: Props) {
             value={supabaseUrl}
             onChange={(e) => setSupabaseUrl(e.target.value)}
             placeholder="https://xxxxx.supabase.co"
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm dark:border-stone-700"
+            className={fieldClass}
           />
         </div>
         <div>
@@ -75,7 +76,7 @@ export default function ConnectScreen({ onCancel, onConnected }: Props) {
             value={supabaseKey}
             onChange={(e) => setSupabaseKey(e.target.value)}
             placeholder="sb_publishable_... or eyJ..."
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm dark:border-stone-700"
+            className={fieldClass}
           />
         </div>
         {errorMsg && (

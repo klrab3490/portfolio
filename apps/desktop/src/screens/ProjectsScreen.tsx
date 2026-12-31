@@ -111,7 +111,7 @@ export default function ProjectsScreen({
   }
 
   return (
-    <div className="flex h-screen flex-col bg-stone-50 dark:bg-stone-800/40">
+    <div className="flex h-screen flex-col bg-stone-100 dark:bg-stone-950">
       <header className="flex items-center justify-between border-b border-stone-200 bg-white px-6 py-3 dark:border-stone-800 dark:bg-stone-900">
         <div className="flex items-center gap-3">
           <img src={logoUrl} alt="Portfolio Studio" className="h-8 w-8" />
