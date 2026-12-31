@@ -6,6 +6,12 @@ anything is built, so add the section in the same change as the version bump.
 
 Write for the person using the app: what they'll notice, not how it was built.
 
+## 3.1.10
+
+### Changed
+
+- The app icon is back to the Portfolio Studio **P** logo, now also used by the portfolio website.
+
 ## 3.1.9
 
 ### New
