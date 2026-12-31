@@ -6,6 +6,12 @@ anything is built, so add the section in the same change as the version bump.
 
 Write for the person using the app: what they'll notice, not how it was built.
 
+## 3.1.11
+
+### Improved
+
+- Security updates to the tools used to build and package the app. Nothing changes in how you use it.
+
 ## 3.1.10
 
 ### Changed
