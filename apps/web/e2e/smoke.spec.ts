@@ -74,7 +74,7 @@ test("unknown pages show the 404 page", async ({ page }) => {
 });
 
 test("SEO files are served", async ({ request }) => {
-  for (const path of ["/sitemap.xml", "/robots.txt", "/icon", "/opengraph-image"]) {
+  for (const path of ["/sitemap.xml", "/robots.txt", "/icon.svg", "/apple-icon.png", "/opengraph-image"]) {
     expect((await request.get(path)).status(), path).toBe(200);
   }
 });

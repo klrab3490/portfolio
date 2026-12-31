@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="80 80 864 864" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="512" y1="80" x2="512" y2="944" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#292524" />
+      <stop offset="100%" stop-color="#141110" />
+    </linearGradient>
+    <linearGradient id="accent" x1="500" y1="530" x2="760" y2="790" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EA580C" />
+      <stop offset="100%" stop-color="#C2410C" />
+    </linearGradient>
+    <linearGradient id="ivory" x1="270" y1="240" x2="680" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAF8F5" />
+      <stop offset="100%" stop-color="#EDE8E1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Squircle Base -->
+  <rect x="80" y="80" width="864" height="864" rx="196" fill="url(#bg)" />
+  <rect x="82" y="82" width="860" height="860" rx="194" stroke="#44403C" stroke-opacity="0.55" stroke-width="4" />
+
+  <!-- Subtle Background Studio Card -->
+  <rect x="330" y="210" width="430" height="310" rx="44" fill="#2E2926" stroke="#44403C" stroke-opacity="0.45" stroke-width="3" />
+
+  <!-- Primary Geometric "P" Studio Monogram -->
+  <!-- Vertical Stem -->
+  <rect x="276" y="252" width="124" height="520" rx="34" fill="url(#ivory)" />
+  <!-- Upper Studio Window / P Bowl -->
+  <path fill-rule="evenodd" clip-rule="evenodd"
+    d="M356 252 H600 C684 252 744 312 744 396 V436 C744 520 684 580 600 580 H356 V252 Z
+       M400 356 V476 H572 C610 476 636 452 636 416 C636 380 610 356 572 356 H400 Z"
+    fill="url(#ivory)" />
+
+  <!-- Terracotta Accent Project Tile -->
+  <rect x="492" y="544" width="252" height="228" rx="46" fill="url(#accent)" />
+  <!-- Subtle Inner Studio Spark / Plus Dot inside Terracotta Tile -->
+  <circle cx="618" cy="658" r="34" fill="#FAF8F5" />
+</svg>
