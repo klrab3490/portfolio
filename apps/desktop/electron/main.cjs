@@ -3,7 +3,6 @@ const path = require("path");
 const { registerGitHubIpc } = require("./github.cjs");
 const { registerAuthIpc } = require("./auth.cjs");
 const { registerUpdateIpc } = require("./updates.cjs");
-const { registerSupabaseConnectIpc } = require("./supabase-connect.cjs");
 
 const isDev = process.env.NODE_ENV === "development" || !app.isPackaged;
 const devUrl = "http://localhost:5173";
@@ -70,7 +69,6 @@ app.whenReady().then(() => {
   registerGitHubIpc(isTrustedSender);
   registerAuthIpc(isTrustedSender);
   registerUpdateIpc(isTrustedSender);
-  registerSupabaseConnectIpc(isTrustedSender);
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

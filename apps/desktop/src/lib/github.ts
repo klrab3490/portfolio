@@ -29,7 +29,6 @@ declare global {
       github: GitHubBridge;
       auth: import("./auth").AuthBridge;
       updates?: import("./updates").UpdatesBridge;
-      supabase?: import("./supabaseConnect").SupabaseConnectBridge;
     };
   }
 }
