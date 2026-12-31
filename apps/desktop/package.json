@@ -1,6 +1,6 @@
 {
   "name": "@portfolio/desktop",
-  "version": "3.1.1",
+  "version": "3.1.2",
   "private": true,
   "description": "Portfolio Studio: desktop admin app for managing portfolio projects in Supabase",
   "author": "Rahul A B",
