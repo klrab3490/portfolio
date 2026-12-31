@@ -8,6 +8,7 @@
 
 const { ipcMain, app } = require("electron");
 const { versionFromTag, isNewerRelease } = require("./version.cjs");
+const { notesToPlainText } = require("./notes.cjs");
 
 const LATEST_RELEASE_API = "https://api.github.com/repos/klrab3490/portfolio/releases/latest";
 const RELEASES_PAGE = "https://github.com/klrab3490/portfolio/releases/";
@@ -16,7 +17,7 @@ const TIMEOUT_MS = 10_000;
 /**
  * Asks GitHub for the latest release and compares it with the running version.
  * @returns {Promise<
- *   | { status: "available", currentVersion: string, latestVersion: string, url: string }
+ *   | { status: "available", currentVersion: string, latestVersion: string, url: string, notes: string }
  *   | { status: "current", currentVersion: string, latestVersion: string | null, url: string }
  *   | { status: "error", currentVersion: string, message: string, url: string }
  * >}
@@ -47,7 +48,8 @@ async function fetchUpdateStatus() {
       typeof release?.html_url === "string" && release.html_url.startsWith(RELEASES_PAGE) ? release.html_url : fallback;
     const latestVersion = versionFromTag(release?.tag_name);
     if (!release?.draft && !release?.prerelease && isNewerRelease(release?.tag_name, currentVersion)) {
-      return { status: "available", currentVersion, latestVersion, url };
+      // Plain-text summary of the release notes (the release body), for the update dialog.
+      return { status: "available", currentVersion, latestVersion, url, notes: notesToPlainText(release?.body) };
     }
     return { status: "current", currentVersion, latestVersion, url };
   } catch {

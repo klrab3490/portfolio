@@ -15,8 +15,8 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
   {
-    // Electron main process and preload (CommonJS on Node).
-    files: ["electron/**/*.cjs"],
+    // Electron main process, preload and build scripts (CommonJS on Node).
+    files: ["electron/**/*.cjs", "scripts/**/*.cjs"],
     languageOptions: { sourceType: "commonjs", globals: globals.node },
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },

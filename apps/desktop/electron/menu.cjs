@@ -26,7 +26,9 @@ async function checkForUpdatesInteractive() {
         defaultId: 0,
         cancelId: 1,
         message: `Portfolio Studio ${result.latestVersion} is available`,
-        detail: `You have ${result.currentVersion}. Download the new version from GitHub and install it over this one.`,
+        detail:
+          (result.notes ? `What's new:\n\n${result.notes}\n\n` : "") +
+          `You have ${result.currentVersion}. Download the new version from GitHub and install it over this one.`,
       });
       if (response === 0) shell.openExternal(result.url);
     } else if (result.status === "current") {

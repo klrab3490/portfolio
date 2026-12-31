@@ -4,6 +4,8 @@ name: Release desktop app
 # and Linux (AppImage), and attaches them to a GitHub Release.
 #
 # Release: push a tag like `desktop-v3.1.0`. The version comes from the tag.
+# Release notes come from that version's `## x.y.z` section in apps/desktop/CHANGELOG.md; a tag
+# without one fails in the first job, before anything is built.
 # Test build: run this workflow by hand; installers are kept as workflow artifacts, no release.
 #
 # No Supabase credentials are used: the app asks for them on first launch.
@@ -18,8 +20,36 @@ permissions:
   contents: read
 
 jobs:
+  notes:
+    name: Release notes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Read notes from CHANGELOG.md
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/desktop-v* ]]; then
+            version="${GITHUB_REF_NAME#desktop-v}"
+          else
+            version="$(node -p "require('./apps/desktop/package.json').version")"
+          fi
+          node apps/desktop/scripts/release-notes.cjs "$version" > release-notes.md
+          cat release-notes.md
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+
   build:
     name: Build (${{ matrix.platform }})
+    needs: notes
     strategy:
       fail-fast: false
       matrix:
@@ -90,9 +120,15 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
+          pattern: portfolio-studio-*
           path: installers
           merge-multiple: true
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+
+      # The CHANGELOG notes come first; --generate-notes appends GitHub's "Full Changelog" link.
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -101,4 +137,5 @@ jobs:
           gh release create "$GITHUB_REF_NAME" installers/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "Portfolio Studio ${GITHUB_REF_NAME#desktop-v}" \
+            --notes-file release-notes.md \
             --generate-notes
