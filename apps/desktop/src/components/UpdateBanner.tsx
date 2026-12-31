@@ -29,11 +29,11 @@ export default function UpdateBanner() {
   return (
     <div
       role="status"
-      className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-stone-200 bg-white py-2 pl-4 pr-2 text-xs text-stone-700 shadow-lg"
+      className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-stone-200 bg-white py-2 pl-4 pr-2 text-xs text-stone-700 shadow-lg dark:border-stone-800 dark:text-stone-300 dark:bg-stone-900"
     >
       <span>
         Version {update.latestVersion} is available{" "}
-        <span className="text-stone-400">(you have {update.currentVersion})</span>
+        <span className="text-stone-400 dark:text-stone-500">(you have {update.currentVersion})</span>
       </span>
       {/* The main process opens https links in the system browser. */}
       <a
@@ -48,7 +48,7 @@ export default function UpdateBanner() {
       <button
         type="button"
         onClick={() => setDismissed(true)}
-        className="rounded-lg p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+        className="rounded-lg p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:text-stone-200 dark:hover:bg-stone-800 dark:text-stone-500"
         aria-label="Dismiss update notice"
       >
         <X className="h-3.5 w-3.5" />

@@ -262,16 +262,16 @@ export default function GitHubImport({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 p-6 dark:bg-black/60"
       role="dialog"
       aria-modal="true"
       aria-labelledby="gh-import-title"
     >
-      <div className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3">
+      <div className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xl dark:border-stone-800 dark:bg-stone-900">
+        <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3 dark:border-stone-800">
           <h2
             id="gh-import-title"
-            className="flex items-center gap-2 text-sm font-semibold text-stone-900"
+            className="flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100"
           >
             <Github className="h-4 w-4" />
             Import projects from GitHub
@@ -284,11 +284,11 @@ export default function GitHubImport({
                   alt=""
                   className="h-6 w-6 rounded-full"
                 />
-                <span className="text-xs text-stone-600">@{me.login}</span>
+                <span className="text-xs text-stone-600 dark:text-stone-400">@{me.login}</span>
                 <button
                   type="button"
                   onClick={handleDisconnect}
-                  className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2 py-1 text-xs text-stone-600 hover:bg-stone-100"
+                  className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2 py-1 text-xs text-stone-600 hover:bg-stone-100 dark:hover:bg-stone-800 dark:border-stone-800 dark:text-stone-400"
                 >
                   <LogOut className="h-3 w-3" />
                   Disconnect
@@ -298,7 +298,7 @@ export default function GitHubImport({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100"
+              className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800 dark:text-stone-400"
               aria-label="Close"
             >
               <X className="h-4 w-4" />
@@ -310,14 +310,14 @@ export default function GitHubImport({
           {!statusLoaded ? (
             <Loading text="Checking GitHub connection…" />
           ) : !bridge ? (
-            <p className="text-sm text-stone-600">
+            <p className="text-sm text-stone-600 dark:text-stone-400">
               GitHub import works in the Portfolio Studio desktop app, not in a
               regular browser tab.
             </p>
           ) : !connected ? (
             deviceCode ? (
               <div className="space-y-4 text-center">
-                <p className="text-sm text-stone-600">
+                <p className="text-sm text-stone-600 dark:text-stone-400">
                   Enter this code on GitHub to connect your account. A browser
                   window has opened at{" "}
                   <span className="font-medium">
@@ -325,31 +325,31 @@ export default function GitHubImport({
                   </span>
                   .
                 </p>
-                <p className="select-all font-mono text-3xl font-bold tracking-widest text-stone-900">
+                <p className="select-all font-mono text-3xl font-bold tracking-widest text-stone-900 dark:text-stone-100">
                   {deviceCode.userCode}
                 </p>
-                <div className="flex items-center justify-center gap-2 text-xs text-stone-500">
+                <div className="flex items-center justify-center gap-2 text-xs text-stone-500 dark:text-stone-400">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   Waiting for you to approve on GitHub…
                 </div>
                 <button
                   type="button"
                   onClick={handleCancelSignIn}
-                  className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700"
+                  className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700 dark:border-stone-700 dark:text-stone-300"
                 >
                   Cancel
                 </button>
               </div>
             ) : (
               <div className="space-y-4">
-                <p className="text-sm text-stone-600">
+                <p className="text-sm text-stone-600 dark:text-stone-400">
                   Connect your GitHub account to add repositories you&apos;ve
                   worked on. A repo is only added if your account, name or
                   verified email appears in its commit history.
                 </p>
                 {githubLinked ? (
                   connectingLinked ? (
-                    <div className="flex items-center justify-between rounded-lg border border-stone-200 px-3 py-2 text-xs text-stone-600">
+                    <div className="flex items-center justify-between rounded-lg border border-stone-200 px-3 py-2 text-xs text-stone-600 dark:border-stone-800 dark:text-stone-400">
                       <span className="inline-flex items-center gap-2">
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         Approve access in your browser…
@@ -357,7 +357,7 @@ export default function GitHubImport({
                       <button
                         type="button"
                         onClick={() => window.studio?.auth.cancelOAuth()}
-                        className="font-medium text-stone-700 hover:underline"
+                        className="font-medium text-stone-700 hover:underline dark:text-stone-300"
                       >
                         Cancel
                       </button>
@@ -367,12 +367,12 @@ export default function GitHubImport({
                       <button
                         type="button"
                         onClick={handleConnectLinked}
-                        className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-800"
+                        className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-800 dark:hover:bg-stone-200 dark:bg-stone-100 dark:text-stone-900"
                       >
                         <Github className="h-4 w-4" />
                         Connect with your linked GitHub account
                       </button>
-                      <p className="text-xs text-stone-500">
+                      <p className="text-xs text-stone-500 dark:text-stone-400">
                         Uses the GitHub account linked to your studio sign-in.
                         GitHub asks once more to allow access to your
                         repositories (including private ones); the token is
@@ -381,26 +381,26 @@ export default function GitHubImport({
                     </div>
                   )
                 ) : (
-                  <p className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs text-stone-600">
+                  <p className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs text-stone-600 dark:border-stone-800 dark:text-stone-400 dark:bg-stone-800/40">
                     Tip: click <b>Link GitHub</b> in the studio header to
                     connect through your sign-in instead, with no setup below.
                   </p>
                 )}
                 {githubLinked && signInError && (
-                  <p role="alert" className="text-xs text-red-600">
+                  <p role="alert" className="text-xs text-red-600 dark:text-red-400">
                     {signInError}
                   </p>
                 )}
                 <details className="group" open={!githubLinked}>
-                  <summary className="cursor-pointer text-xs font-medium text-stone-500 hover:text-stone-700">
+                  <summary className="cursor-pointer text-xs font-medium text-stone-500 hover:text-stone-700 dark:hover:text-stone-200 dark:text-stone-400">
                     {githubLinked ? "Or use a separate GitHub OAuth App" : "Connect with a GitHub OAuth App"}
                   </summary>
                   <form onSubmit={handleSignIn} className="mt-3 space-y-4">
                     <details
-                      className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs text-stone-600"
+                      className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs text-stone-600 dark:border-stone-800 dark:text-stone-400 dark:bg-stone-800/40"
                       open={!clientId}
                     >
-                      <summary className="cursor-pointer font-medium text-stone-700">
+                      <summary className="cursor-pointer font-medium text-stone-700 dark:text-stone-300">
                         One-time setup: GitHub OAuth App
                       </summary>
                       <ol className="mt-2 list-decimal space-y-1 pl-4">
@@ -423,7 +423,7 @@ export default function GitHubImport({
                       </ol>
                     </details>
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-stone-700">
+                      <label className="mb-1 block text-xs font-medium text-stone-700 dark:text-stone-300">
                         GitHub OAuth App Client ID
                       </label>
                       <input
@@ -431,22 +431,22 @@ export default function GitHubImport({
                         value={clientId}
                         onChange={(e) => setClientId(e.target.value)}
                         placeholder="Ov23li..."
-                        className="w-full rounded-lg border border-stone-300 px-3 py-2 font-mono text-sm"
+                        className="w-full rounded-lg border border-stone-300 px-3 py-2 font-mono text-sm dark:border-stone-700"
                       />
                     </div>
                     {!githubLinked && signInError && (
-                      <p role="alert" className="text-xs text-red-600">
+                      <p role="alert" className="text-xs text-red-600 dark:text-red-400">
                         {signInError}
                       </p>
                     )}
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-800"
+                      className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-800 dark:hover:bg-stone-200 dark:bg-stone-100 dark:text-stone-900"
                     >
                       <Github className="h-4 w-4" />
                       Sign in with GitHub
                     </button>
-                    <p className="text-xs text-stone-500">
+                    <p className="text-xs text-stone-500 dark:text-stone-400">
                       Asks for access to your repositories (including private
                       ones) and your verified emails. The token is stored
                       encrypted on this computer.
@@ -458,7 +458,7 @@ export default function GitHubImport({
           ) : (
             <div className="space-y-4">
               {!persisted && (
-                <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900 dark:text-amber-200 dark:bg-amber-950/40">
                   This system has no secure keychain, so you&apos;ll need to
                   connect GitHub again next time you open the app.
                 </p>
@@ -468,29 +468,29 @@ export default function GitHubImport({
                   value={repoUrl}
                   onChange={(e) => setRepoUrl(e.target.value)}
                   placeholder="Add any repo you contributed to: github.com/owner/repo"
-                  className="flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm"
+                  className="flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm dark:border-stone-700"
                 />
                 <button
                   type="submit"
                   disabled={!me}
-                  className="rounded-lg bg-stone-900 px-3 py-2 text-xs font-medium text-white hover:bg-stone-800 disabled:opacity-50"
+                  className="rounded-lg bg-stone-900 px-3 py-2 text-xs font-medium text-white hover:bg-stone-800 disabled:opacity-50 dark:hover:bg-stone-200 dark:bg-stone-100 dark:text-stone-900"
                 >
                   Check &amp; add
                 </button>
               </form>
               {urlError && (
-                <p role="alert" className="text-xs text-red-600">
+                <p role="alert" className="text-xs text-red-600 dark:text-red-400">
                   {urlError}
                 </p>
               )}
 
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-stone-400" />
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-stone-400 dark:text-stone-500" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search your repositories"
-                  className="w-full rounded-lg border border-stone-300 py-2 pl-9 pr-3 text-sm"
+                  className="w-full rounded-lg border border-stone-300 py-2 pl-9 pr-3 text-sm dark:border-stone-700"
                 />
               </div>
 
@@ -498,21 +498,21 @@ export default function GitHubImport({
                 <Loading text="Loading your repositories…" />
               ) : loadError ? (
                 <div className="space-y-2">
-                  <p role="alert" className="text-xs text-red-600">
+                  <p role="alert" className="text-xs text-red-600 dark:text-red-400">
                     {loadError}
                   </p>
                   <button
                     type="button"
                     onClick={loadAccount}
-                    className="text-xs font-medium text-orange-600 hover:underline"
+                    className="text-xs font-medium text-orange-600 hover:underline dark:text-orange-400"
                   >
                     Try again
                   </button>
                 </div>
               ) : visibleRepos.length === 0 ? (
-                <p className="text-sm text-stone-500">No repositories match.</p>
+                <p className="text-sm text-stone-500 dark:text-stone-400">No repositories match.</p>
               ) : (
-                <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200">
+                <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200 dark:border-stone-800">
                   {visibleRepos.map((repo) => {
                     const existing = findExistingProject(repo, projects);
                     const state = repoStates[repo.full_name];
@@ -523,21 +523,21 @@ export default function GitHubImport({
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="truncate text-sm font-medium text-stone-900">
+                            <span className="truncate text-sm font-medium text-stone-900 dark:text-stone-100">
                               {repo.full_name}
                             </span>
                             {repo.private && (
-                              <span className="inline-flex items-center gap-0.5 rounded bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-600">
+                              <span className="inline-flex items-center gap-0.5 rounded bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-600 dark:text-stone-400 dark:bg-stone-950">
                                 <Lock className="h-2.5 w-2.5" /> Private
                               </span>
                             )}
                             {repo.fork && (
-                              <span className="inline-flex items-center gap-0.5 rounded bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-600">
+                              <span className="inline-flex items-center gap-0.5 rounded bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-600 dark:text-stone-400 dark:bg-stone-950">
                                 <GitFork className="h-2.5 w-2.5" /> Fork
                               </span>
                             )}
                             {repo.archived && (
-                              <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-600">
+                              <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-600 dark:text-stone-400 dark:bg-stone-950">
                                 Archived
                               </span>
                             )}
@@ -545,36 +545,36 @@ export default function GitHubImport({
                               href={repo.html_url}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-stone-400 hover:text-stone-700"
+                              className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 dark:text-stone-500"
                               aria-label={`Open ${repo.full_name} on GitHub`}
                             >
                               <ExternalLink className="h-3 w-3" />
                             </a>
                           </div>
                           {repo.description && (
-                            <p className="mt-0.5 line-clamp-2 text-xs text-stone-500">
+                            <p className="mt-0.5 line-clamp-2 text-xs text-stone-500 dark:text-stone-400">
                               {repo.description}
                             </p>
                           )}
                           {state?.kind === "rejected" && (
-                            <p className="mt-1 text-xs text-amber-700">
+                            <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
                               {state.message}
                             </p>
                           )}
                           {state?.kind === "error" && (
-                            <p className="mt-1 text-xs text-red-600">
+                            <p className="mt-1 text-xs text-red-600 dark:text-red-400">
                               {state.message}
                             </p>
                           )}
                         </div>
                         <div className="shrink-0">
                           {existing ? (
-                            <span className="inline-flex items-center gap-1 text-xs text-emerald-700">
+                            <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400">
                               <CheckCircle2 className="h-3.5 w-3.5" />
                               In portfolio
                             </span>
                           ) : state?.kind === "checking" ? (
-                            <span className="inline-flex items-center gap-1 text-xs text-stone-500">
+                            <span className="inline-flex items-center gap-1 text-xs text-stone-500 dark:text-stone-400">
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
                               Checking commits…
                             </span>
@@ -582,7 +582,7 @@ export default function GitHubImport({
                             <button
                               type="button"
                               onClick={() => addRepo(repo)}
-                              className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100"
+                              className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 dark:border-stone-700 dark:text-stone-300"
                             >
                               Check &amp; add
                             </button>
@@ -603,7 +603,7 @@ export default function GitHubImport({
 
 function Loading({ text }: { text: string }) {
   return (
-    <div className="flex items-center gap-2 py-6 text-sm text-stone-500">
+    <div className="flex items-center gap-2 py-6 text-sm text-stone-500 dark:text-stone-400">
       <Loader2 className="h-4 w-4 animate-spin" />
       {text}
     </div>

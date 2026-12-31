@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell } = require("electron");
+const { app, BrowserWindow, nativeTheme, shell } = require("electron");
 const path = require("path");
 const { registerGitHubIpc } = require("./github.cjs");
 const { registerAuthIpc } = require("./auth.cjs");
@@ -19,6 +19,8 @@ function isAppUrl(url) {
 
 function createWindow() {
   const win = new BrowserWindow({
+    // Match the page background (stone-100 / stone-950) so the window never flashes white in dark mode.
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#0c0a09" : "#f5f5f4",
     width: 1220,
     height: 820,
     minWidth: 960,

@@ -77,8 +77,8 @@ function Screens() {
 
   if (!authReady || (session && adminStatus === "checking") || (!session && adminExists === null)) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-stone-100">
-        <div className="flex items-center gap-2 text-sm text-stone-500">
+      <div className="flex min-h-screen items-center justify-center bg-stone-100 dark:bg-stone-950">
+        <div className="flex items-center gap-2 text-sm text-stone-500 dark:text-stone-400">
           <Loader2 className="h-4 w-4 animate-spin" />
           {session ? "Checking admin access…" : "Loading…"}
         </div>

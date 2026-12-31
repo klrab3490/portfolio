@@ -111,14 +111,14 @@ export default function ProjectEditor({
     <main className="col-span-8 overflow-y-auto p-6">
       <form
         onSubmit={onSubmit}
-        className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-stone-200 bg-white p-6"
+        className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-stone-200 bg-white p-6 dark:border-stone-800 dark:bg-stone-900"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-stone-900">
+          <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100">
             {form.id ? "Edit project" : "Add new project"}
           </h2>
           {notice && (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
               <CheckCircle2 className="h-3.5 w-3.5" />
               {notice}
             </span>
@@ -126,14 +126,14 @@ export default function ProjectEditor({
         </div>
 
         {errorMsg && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900 dark:text-red-300 dark:bg-red-950/40">
             {errorMsg}
           </div>
         )}
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-stone-700">
+            <label className="mb-1 block text-xs font-medium text-stone-700 dark:text-stone-300">
               Title
             </label>
             <input
@@ -147,12 +147,12 @@ export default function ProjectEditor({
                   slug: slugTouched ? prev.slug : slugify(val),
                 }));
               }}
-              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm dark:border-stone-700"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-stone-700">
+            <label className="mb-1 block text-xs font-medium text-stone-700 dark:text-stone-300">
               Slug
             </label>
             <input
@@ -162,13 +162,13 @@ export default function ProjectEditor({
                 setSlugTouched(true);
                 setForm((prev) => ({ ...prev, slug: e.target.value }));
               }}
-              className="w-full rounded-lg border border-stone-300 px-3 py-2 font-mono text-sm"
+              className="w-full rounded-lg border border-stone-300 px-3 py-2 font-mono text-sm dark:border-stone-700"
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-stone-700">
+          <label className="mb-1 block text-xs font-medium text-stone-700 dark:text-stone-300">
             Tagline
           </label>
           <input
@@ -177,12 +177,12 @@ export default function ProjectEditor({
               setForm((prev) => ({ ...prev, tagline: e.target.value }))
             }
             placeholder="One-line summary"
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm dark:border-stone-700"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-stone-700">
+          <label className="mb-1 block text-xs font-medium text-stone-700 dark:text-stone-300">
             Description
           </label>
           <textarea
@@ -192,13 +192,13 @@ export default function ProjectEditor({
             onChange={(e) =>
               setForm((prev) => ({ ...prev, description: e.target.value }))
             }
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm dark:border-stone-700"
           />
         </div>
 
         <div className="grid grid-cols-3 gap-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-stone-700">
+            <label className="mb-1 block text-xs font-medium text-stone-700 dark:text-stone-300">
               Category
             </label>
             <select
@@ -206,7 +206,7 @@ export default function ProjectEditor({
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, category: e.target.value }))
               }
-              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
             >
               <option value="Web">Web</option>
               <option value="Mobile">Mobile</option>
@@ -218,7 +218,7 @@ export default function ProjectEditor({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-stone-700">
+            <label className="mb-1 block text-xs font-medium text-stone-700 dark:text-stone-300">
               Year
             </label>
             <input
@@ -226,12 +226,12 @@ export default function ProjectEditor({
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, year: e.target.value }))
               }
-              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm dark:border-stone-700"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-stone-700">
+            <label className="mb-1 block text-xs font-medium text-stone-700 dark:text-stone-300">
               Sort order
             </label>
             <input
@@ -243,13 +243,13 @@ export default function ProjectEditor({
                   sort_order: Number(e.target.value),
                 }))
               }
-              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm dark:border-stone-700"
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-stone-700">
+          <label className="mb-1 block text-xs font-medium text-stone-700 dark:text-stone-300">
             Tech stack (comma-separated)
           </label>
           <input
@@ -258,13 +258,13 @@ export default function ProjectEditor({
               setForm((prev) => ({ ...prev, techStackInput: e.target.value }))
             }
             placeholder="Next.js, Supabase, Tailwind CSS"
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm dark:border-stone-700"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-stone-700">
+            <label className="mb-1 block text-xs font-medium text-stone-700 dark:text-stone-300">
               GitHub URL
             </label>
             <input
@@ -274,11 +274,11 @@ export default function ProjectEditor({
                 setForm((prev) => ({ ...prev, github_url: e.target.value }))
               }
               placeholder="https://github.com/klrab3490/..."
-              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm dark:border-stone-700"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-stone-700">
+            <label className="mb-1 block text-xs font-medium text-stone-700 dark:text-stone-300">
               Live URL
             </label>
             <input
@@ -288,18 +288,18 @@ export default function ProjectEditor({
                 setForm((prev) => ({ ...prev, live_url: e.target.value }))
               }
               placeholder="https://..."
-              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm dark:border-stone-700"
             />
           </div>
         </div>
 
-        <div className="rounded-xl border border-stone-200 bg-stone-50 p-4">
+        <div className="rounded-xl border border-stone-200 bg-stone-50 p-4 dark:border-stone-800 dark:bg-stone-800/40">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-medium text-stone-700">
+            <div className="flex items-center gap-2 text-xs font-medium text-stone-700 dark:text-stone-300">
               <ImagePlus className="h-4 w-4" />
               Cover image
             </div>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-100">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800 dark:border-stone-700 dark:text-stone-200 dark:bg-stone-900">
               <UploadCloud className="h-3.5 w-3.5" />
               {uploading ? "Uploading..." : "Upload image"}
               <input
@@ -318,7 +318,7 @@ export default function ProjectEditor({
               setForm((prev) => ({ ...prev, image_url: e.target.value }))
             }
             placeholder="Upload, or paste an image URL, GitHub file link or site path (/projects/…)"
-            className="mt-3 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs"
+            className="mt-3 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs dark:border-stone-700 dark:bg-stone-900"
           />
 
           {form.image_url.trim() && (
@@ -327,7 +327,7 @@ export default function ProjectEditor({
         </div>
 
         <div className="flex items-center gap-6">
-          <label className="inline-flex items-center gap-2 text-sm text-stone-700">
+          <label className="inline-flex items-center gap-2 text-sm text-stone-700 dark:text-stone-300">
             <input
               type="checkbox"
               checked={form.featured}
@@ -338,7 +338,7 @@ export default function ProjectEditor({
             Featured on home page
           </label>
 
-          <label className="inline-flex items-center gap-2 text-sm text-stone-700">
+          <label className="inline-flex items-center gap-2 text-sm text-stone-700 dark:text-stone-300">
             <input
               type="checkbox"
               checked={form.is_published}
@@ -357,7 +357,7 @@ export default function ProjectEditor({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-stone-800 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-stone-800 disabled:opacity-50 dark:hover:bg-stone-200 dark:bg-stone-100 dark:text-stone-900"
           >
             <Save className="h-4 w-4" />
             {saving

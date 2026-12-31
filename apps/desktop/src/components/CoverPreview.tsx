@@ -34,9 +34,9 @@ export default function CoverPreview({ src, onCopy, copying = false }: Props) {
 
   if (resolved.kind === "needs-site") {
     return (
-      <div className="mt-3 space-y-2 rounded-lg border border-dashed border-stone-300 bg-white p-3">
-        <p className="text-xs text-stone-600">
-          <code className="rounded bg-stone-100 px-1">{resolved.path}</code> is served by your website. Enter its
+      <div className="mt-3 space-y-2 rounded-lg border border-dashed border-stone-300 bg-white p-3 dark:border-stone-700 dark:bg-stone-900">
+        <p className="text-xs text-stone-600 dark:text-stone-400">
+          <code className="rounded bg-stone-100 px-1 dark:bg-stone-950">{resolved.path}</code> is served by your website. Enter its
           address to preview covers like this one.
         </p>
         <div className="flex gap-2">
@@ -51,18 +51,18 @@ export default function CoverPreview({ src, onCopy, copying = false }: Props) {
             }}
             placeholder="https://your-portfolio.com"
             aria-label="Your website address"
-            className="flex-1 rounded-lg border border-stone-300 px-3 py-1.5 text-xs"
+            className="flex-1 rounded-lg border border-stone-300 px-3 py-1.5 text-xs dark:border-stone-700"
           />
           <button
             type="button"
             onClick={handleSaveSite}
-            className="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-stone-800"
+            className="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-stone-800 dark:hover:bg-stone-200 dark:bg-stone-100 dark:text-stone-900"
           >
             Save
           </button>
         </div>
         {siteError && (
-          <p role="alert" className="text-xs text-red-600">
+          <p role="alert" className="text-xs text-red-600 dark:text-red-400">
             {siteError}
           </p>
         )}
@@ -72,7 +72,7 @@ export default function CoverPreview({ src, onCopy, copying = false }: Props) {
 
   if (resolved.kind === "invalid") {
     return (
-      <p className="mt-3 text-xs text-stone-500">
+      <p className="mt-3 text-xs text-stone-500 dark:text-stone-400">
         Use a full image URL (https://…) or a site path starting with “/”.
       </p>
     );
@@ -82,7 +82,7 @@ export default function CoverPreview({ src, onCopy, copying = false }: Props) {
   return (
     <div className="mt-3 flex items-center gap-3">
       {failed ? (
-        <div className="flex h-20 w-32 flex-col items-center justify-center gap-1 rounded-lg border border-stone-200 bg-white text-center text-[11px] text-stone-500">
+        <div className="flex h-20 w-32 flex-col items-center justify-center gap-1 rounded-lg border border-stone-200 bg-white text-center text-[11px] text-stone-500 dark:border-stone-800 dark:text-stone-400 dark:bg-stone-900">
           <ImageOff className="h-4 w-4" aria-hidden />
           Couldn&apos;t load image
         </div>
@@ -92,7 +92,7 @@ export default function CoverPreview({ src, onCopy, copying = false }: Props) {
           src={resolved.url}
           alt="Cover preview"
           onError={() => setFailedUrl(resolved.url)}
-          className="h-20 w-32 rounded-lg border border-stone-200 bg-white object-cover"
+          className="h-20 w-32 rounded-lg border border-stone-200 bg-white object-cover dark:border-stone-800 dark:bg-stone-900"
         />
       )}
       <div className="space-y-1">
@@ -100,7 +100,7 @@ export default function CoverPreview({ src, onCopy, copying = false }: Props) {
           href={resolved.url}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 text-xs text-orange-600 hover:underline"
+          className="inline-flex items-center gap-1 text-xs text-orange-600 hover:underline dark:text-orange-400"
         >
           Open image <ExternalLink className="h-3 w-3" />
         </a>
@@ -109,7 +109,7 @@ export default function CoverPreview({ src, onCopy, copying = false }: Props) {
             type="button"
             onClick={() => onCopy(resolved.url)}
             disabled={copying}
-            className="flex items-center gap-1 rounded-md border border-stone-300 bg-white px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-100 disabled:opacity-60"
+            className="flex items-center gap-1 rounded-md border border-stone-300 bg-white px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-100 disabled:opacity-60 dark:hover:bg-stone-800 dark:border-stone-700 dark:text-stone-300 dark:bg-stone-900"
           >
             <CloudUpload className="h-3 w-3" aria-hidden />
             {copying ? "Copying…" : "Copy to Supabase"}
@@ -123,7 +123,7 @@ export default function CoverPreview({ src, onCopy, copying = false }: Props) {
               setSiteUrl("");
               setSiteInput(siteUrl);
             }}
-            className="block text-[11px] text-stone-500 hover:text-stone-700 hover:underline"
+            className="block text-[11px] text-stone-500 hover:text-stone-700 hover:underline dark:hover:text-stone-200 dark:text-stone-400"
           >
             From {siteUrl.replace(/^https?:\/\//, "")} · change
           </button>

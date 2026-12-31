@@ -111,15 +111,15 @@ export default function ProjectsScreen({
   }
 
   return (
-    <div className="flex h-screen flex-col bg-stone-50">
-      <header className="flex items-center justify-between border-b border-stone-200 bg-white px-6 py-3">
+    <div className="flex h-screen flex-col bg-stone-50 dark:bg-stone-800/40">
+      <header className="flex items-center justify-between border-b border-stone-200 bg-white px-6 py-3 dark:border-stone-800 dark:bg-stone-900">
         <div className="flex items-center gap-3">
           <img src={logoUrl} alt="Portfolio Studio" className="h-8 w-8" />
           <div>
-            <h1 className="text-base font-bold text-stone-900">
+            <h1 className="text-base font-bold text-stone-900 dark:text-stone-100">
               Portfolio Studio
             </h1>
-            <p className="text-xs text-stone-500">{session.user.email}</p>
+            <p className="text-xs text-stone-500 dark:text-stone-400">{session.user.email}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -134,7 +134,7 @@ export default function ProjectsScreen({
           <button
             type="button"
             onClick={() => setShowGitHub(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 dark:border-stone-800 dark:text-stone-300"
           >
             <Github className="h-3.5 w-3.5" />
             Import from GitHub
@@ -142,7 +142,7 @@ export default function ProjectsScreen({
           <button
             type="button"
             onClick={onOpenSettings}
-            className="rounded-lg border border-stone-200 p-2 text-stone-600 hover:bg-stone-100"
+            className="rounded-lg border border-stone-200 p-2 text-stone-600 hover:bg-stone-100 dark:hover:bg-stone-800 dark:border-stone-800 dark:text-stone-400"
             title="Supabase settings"
           >
             <Settings className="h-4 w-4" />
@@ -153,7 +153,7 @@ export default function ProjectsScreen({
               onClick={handleLinkGitHub}
               disabled={linkingGitHub}
               title="Link your GitHub account so you can use Sign in with GitHub"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100 disabled:opacity-60 dark:hover:bg-stone-800 dark:border-stone-800 dark:text-stone-300"
             >
               {linkingGitHub ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Github className="h-3.5 w-3.5" />}
               {linkingGitHub ? "Linking…" : "Link GitHub"}
@@ -162,7 +162,7 @@ export default function ProjectsScreen({
           <button
             type="button"
             onClick={onSignOut}
-            className="rounded-lg border border-stone-200 p-2 text-stone-600 hover:bg-stone-100"
+            className="rounded-lg border border-stone-200 p-2 text-stone-600 hover:bg-stone-100 dark:hover:bg-stone-800 dark:border-stone-800 dark:text-stone-400"
             title="Sign out"
           >
             <LogOut className="h-4 w-4" />
