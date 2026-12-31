@@ -1,4 +1,4 @@
-// Exposes a small, fixed API (GitHub, sign-in, update notice) to the renderer. No token or Node access crosses this bridge.
+// Exposes a small, fixed API (GitHub, sign-in, Supabase connect, update notice) to the renderer. No token or Node access crosses this bridge.
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("studio", {
@@ -15,6 +15,12 @@ contextBridge.exposeInMainWorld("studio", {
     callbackUrl: () => ipcRenderer.invoke("auth:callback-url"),
     oauth: (authorizeUrl) => ipcRenderer.invoke("auth:oauth", authorizeUrl),
     cancelOAuth: () => ipcRenderer.invoke("auth:oauth-cancel"),
+  },
+  supabase: {
+    // "Connect with Supabase": sign in, list projects, then read one project's URL + public key.
+    connect: () => ipcRenderer.invoke("supabase:connect"),
+    projectConfig: (ref) => ipcRenderer.invoke("supabase:project-config", ref),
+    cancel: () => ipcRenderer.invoke("supabase:cancel"),
   },
   updates: {
     // Result of the startup check for a newer release (read-only; null if unknown).

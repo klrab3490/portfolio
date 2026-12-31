@@ -1,5 +1,8 @@
 // Studio sign-in helpers, run in the Electron main process.
 //
+// The same loopback server also finishes "Connect with Supabase" (electron/supabase-connect.cjs),
+// on /supabase/callback.
+//
 // 1. Sign in with GitHub (Supabase OAuth, PKCE): the renderer gets the authorize URL from
 //    supabase-js; we open it in the system browser and catch the redirect on a loopback
 //    server (http://127.0.0.1:47823/auth/callback), then hand the one-time code back.
@@ -46,8 +49,11 @@ function focusApp() {
   win.focus();
 }
 
-/** Opens `authorizeUrl` in the browser and resolves with the code (or error) from the redirect. */
-function waitForOAuthCallback(authorizeUrl) {
+/**
+ * Opens `authorizeUrl` in the browser and resolves with the code (or error) from the redirect.
+ * `callbackPath` picks which loopback path ends the flow; `label` names it in messages.
+ */
+function waitForOAuthCallback(authorizeUrl, { callbackPath = CALLBACK_PATH, label = "GitHub sign-in" } = {}) {
   let parsed;
   try {
     parsed = new URL(authorizeUrl);
@@ -67,7 +73,7 @@ function waitForOAuthCallback(authorizeUrl) {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
       const url = new URL(req.url || "/", CALLBACK_URL);
-      if (url.pathname !== CALLBACK_PATH) {
+      if (url.pathname !== callbackPath) {
         res.writeHead(404).end();
         return;
       }
@@ -87,8 +93,8 @@ function waitForOAuthCallback(authorizeUrl) {
       );
       finishFlow();
       focusApp();
-      if (code) resolve({ code });
-      else resolve({ error: error || "GitHub sign-in failed." });
+      if (code) resolve({ code, state: url.searchParams.get("state") });
+      else resolve({ error: error || `${label} failed.` });
     });
 
     server.on("error", (err) => {
@@ -96,8 +102,8 @@ function waitForOAuthCallback(authorizeUrl) {
       reject(
         new Error(
           err.code === "EADDRINUSE"
-            ? `Port ${CALLBACK_PORT} is in use by another program, so GitHub sign-in can't finish. Close it and try again.`
-            : `Couldn't start GitHub sign-in: ${err.message}`
+            ? `Port ${CALLBACK_PORT} is in use by another program, so ${label} can't finish. Close it and try again.`
+            : `Couldn't start ${label}: ${err.message}`
         )
       );
     });
@@ -107,7 +113,7 @@ function waitForOAuthCallback(authorizeUrl) {
         server,
         reject,
         timer: setTimeout(() => {
-          reject(new Error("GitHub sign-in timed out. Try again."));
+          reject(new Error(`${label} timed out. Try again.`));
           finishFlow();
         }, TIMEOUT_MS),
       };
@@ -137,12 +143,15 @@ function registerAuthIpc(isTrustedSender) {
 
   handle("auth:callback-url", () => CALLBACK_URL);
   handle("auth:oauth", (authorizeUrl) => waitForOAuthCallback(authorizeUrl));
-  handle("auth:oauth-cancel", () => {
-    if (activeFlow) {
-      activeFlow.reject(new Error("Sign-in cancelled."));
-      finishFlow();
-    }
-  });
+  handle("auth:oauth-cancel", cancelOAuthFlow);
 }
 
-module.exports = { registerAuthIpc };
+/** Cancels whichever browser sign-in is waiting (GitHub or Supabase). */
+function cancelOAuthFlow() {
+  if (activeFlow) {
+    activeFlow.reject(new Error("Sign-in cancelled."));
+    finishFlow();
+  }
+}
+
+module.exports = { registerAuthIpc, waitForOAuthCallback, cancelOAuthFlow };
