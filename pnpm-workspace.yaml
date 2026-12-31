@@ -4,9 +4,7 @@ packages:
 
 allowBuilds:
   electron: true
-  esbuild: true
   sharp: true
-  electron-winstaller: false
 
 # Security overrides for electron-builder's build-time dependency chain
 # (electron-builder 26.18.0 is the latest and still pins vulnerable ranges).
@@ -16,3 +14,18 @@ overrides:
   "app-builder-lib>minimatch": "^11.0.8"
   "@electron/universal>minimatch": "^11.0.8"
   "semver@>=7.0.0 <7.8.6": "^7.8.6"
+  # global-agent 3 pulls in the deprecated `boolean` package via roarr; 4.x drops it.
+  "@electron/get>global-agent": "^4.1.11"
+  # @electron/asar 3 pulls in deprecated glob@7 + inflight. app-builder-lib already loads
+  # asar via dynamic import(), so the ESM-only 4.x works (needs Node >= 22.12; CI uses 24).
+  "@electron/asar": "^4.3.4"
+  "@electron/asar>glob": "^15.0.20"
+  # Squirrel.Windows support is an optional peer of app-builder-lib that we never use (the
+  # Windows build is NSIS). It is the only path to deprecated rimraf@2, glob@7 and inflight.
+  "app-builder-lib>electron-builder-squirrel-windows": "-"
+  # eslint-config-next's react / import / jsx-a11y plugins haven't widened their peer range
+  # to ESLint 10 yet, but they run fine on it (lint passes and their rules still fire).
+  "eslint-plugin-import>eslint:peer": "^10.0.0"
+  "eslint-plugin-jsx-a11y>eslint:peer": "^10.0.0"
+  "eslint-plugin-react>eslint:peer": "^10.0.0"
+
