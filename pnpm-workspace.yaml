@@ -7,3 +7,12 @@ allowBuilds:
   esbuild: true
   sharp: true
   electron-winstaller: false
+
+# Security overrides for electron-builder's build-time dependency chain
+# (electron-builder 26.18.0 is the latest and still pins vulnerable ranges).
+overrides:
+  "app-builder-lib>tar": "^8.2.3"
+  "node-gyp>tar": "^8.2.3"
+  "app-builder-lib>minimatch": "^11.0.8"
+  "@electron/universal>minimatch": "^11.0.8"
+  "semver@>=7.0.0 <7.8.6": "^7.8.6"
